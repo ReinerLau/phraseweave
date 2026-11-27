@@ -1,0 +1,54 @@
+<script setup lang="ts">
+withDefaults(
+  defineProps<{
+    open: boolean;
+    title: string;
+    message: string;
+    confirmLabel?: string;
+    danger?: boolean;
+    busy?: boolean;
+  }>(),
+  { confirmLabel: "确认", danger: false, busy: false },
+);
+
+const emit = defineEmits<{ confirm: []; cancel: [] }>();
+</script>
+
+<template>
+  <Transition name="fade">
+    <div
+      v-if="open"
+      class="modal-backdrop"
+      role="presentation"
+      @click.self="emit('cancel')"
+    >
+      <section
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="title"
+      >
+        <h2>{{ title }}</h2>
+        <p>{{ message }}</p>
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="ghost-button"
+            :disabled="busy"
+            @click="emit('cancel')"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            :class="danger ? 'danger-button' : 'primary-button'"
+            :disabled="busy"
+            @click="emit('confirm')"
+          >
+            {{ busy ? "处理中…" : confirmLabel }}
+          </button>
+        </div>
+      </section>
+    </div>
+  </Transition>
+</template>

@@ -153,3 +153,7 @@ tools/lexical_chunks/build/
 # Browser verification artifacts
 apps/client/cypress/screenshots/
 apps/client/cypress/videos/
+
+# Listener generated course packs (private study content)
+outputs/listener/
+*.listener.zip

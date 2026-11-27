@@ -7,3 +7,9 @@
 生成页的题序预览默认收起，展开后可按句选择查看。从句拆分暂时停用，已保存的旧卡片继续使用原有题序；详见 [ADR 0037](docs/adr/0037-pause-clause-splitting.md)。
 
 旧 spaCy 语块生成器与回退练习实现保留备用，当前生成与练习入口不调用。旧卡片继续沿用原有题序；兼容约定见 [ADR 0034](docs/adr/0034-punctuation-segment-practice.md)。
+
+## 单句循环听读
+
+独立的静态 PWA [`apps/listener`](apps/listener/README.md) 把 julebu 生成的完整句和所有分句做成单句循环朗读，直到点“下一句”才切换；支持调整速度、每遍间隔和 A-B 范围。
+
+课程内容不进入仓库或 Pages：在电脑上用 `julebu-listener` 包装 Skill（或手动 `pnpm listener:generate`）预生成 Kokoro 音频和 `.listener.zip`，AirDrop/iCloud 传到 iPhone 后本地导入。手机只播放本地文件，没有服务器、账号或运行时 TTS。设计取舍见 [ADR 0043](docs/adr/0043-listener-local-packs.md)。

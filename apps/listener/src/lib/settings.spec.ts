@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import {
+  loadSettingsForTests,
+  normalizeSettings,
+  resetSettingsForTests,
+  SETTINGS_KEY,
+  useSettings,
+} from "./settings";
+import { DEFAULT_SETTINGS } from "./types";
+
+beforeEach(() => {
+  resetSettingsForTests();
+});
+
+describe("settings", () => {
+  it("clamps and rounds persisted values", () => {
+    const settings = normalizeSettings({
+      defaultMode: "all",
+      rate: 9,
+      intervalMs: 1234,
+      maxLoops: 7,
+      showChinese: false,
+      wakeLock: "yes",
+      autoPlayNext: false,
+    });
+
+    expect(settings.defaultMode).toBe("all");
+    expect(settings.rate).toBe(1.5);
+    expect(settings.intervalMs).toBe(1000);
+    expect(settings.maxLoops).toBeNull();
+    expect(settings.showChinese).toBe(false);
+    expect(settings.wakeLock).toBe(true);
+    expect(settings.autoPlayNext).toBe(false);
+  });
+
+  it("updates and persists the singleton settings", () => {
+    const { settings, update } = useSettings();
+    update({ rate: 0.75, intervalMs: 4000, showChinese: false });
+
+    expect(settings.rate).toBe(0.75);
+    expect(settings.intervalMs).toBe(4000);
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toMatchObject({
+      rate: 0.75,
+      intervalMs: 4000,
+      showChinese: false,
+    });
+  });
+
+  it("falls back to defaults for broken storage", () => {
+    loadSettingsForTests("{broken");
+    const { settings } = useSettings();
+    expect(settings).toMatchObject(DEFAULT_SETTINGS);
+  });
+
+  it("resets to defaults", () => {
+    const { settings, update, reset } = useSettings();
+    update({ rate: 0.5, defaultMode: "all" });
+    reset();
+    expect(settings).toMatchObject(DEFAULT_SETTINGS);
+  });
+});

@@ -1,0 +1,131 @@
+# 单句循环
+
+一个只做一件事的静态 PWA：把 julebu 生成的**完整句和全部分句**做成单句循环朗读，直到你点“下一句”才切换。播放速度、每遍间隔和 A-B 范围都可以调。
+
+- **两种模式**：`完整句`（默认）和 `全部分句`（片段 + 该句完整句）。两种模式各自保存进度。
+- **稳定音色**：julebu 出稿后在电脑上用 Kokoro `af_heart` 预生成音频，手机只播放本地文件。
+- **零运行服务**：没有账号、数据库、API 或后台 TTS；GitHub Pages 只托管空应用壳。
+- **内容不公开**：课程原文、译文、音频和进度只保存在当前设备的浏览器里。需要把课程包传到手机后本地导入。
+- **前台听读**：播放时用 Wake Lock 保持屏幕常亮；锁屏/切后台会暂停，回来后点“继续”。详见下方限制。
+
+## 用户流程
+
+1. 在 Codex 中调用包装 Skill `julebu-listener`，或手动执行两步：
+
+   ```sh
+   # 先用 julebu 生成 Markdown，例如 outputs/foo.md
+   pnpm listener:generate -- --input outputs/foo.md --title "课程标题" --slug foo
+   ```
+
+2. 生成物在 `outputs/listener/foo.listener.zip`。用 AirDrop 或 iCloud Drive 传到 iPhone，保存到“文件”。
+3. 在 Safari 打开本站，点“添加到主屏幕”。
+4. 打开应用，点“导入课程包”，选择 zip。课程和音频写入本机 IndexedDB，之后可离线播放。
+
+`julebu` 仍然只输出 Markdown；`julebu-listener` 是仓库里的包装 Skill，负责在 julebu 之后调用生成器。首次使用时把它链接到 Codex：
+
+```sh
+ln -s "$PWD/skills/julebu-listener" ~/.codex/skills/julebu-listener
+```
+
+新开 Codex 会话后即可调用；`julebu` 本体保持原安装。
+
+## 播放
+
+- **完整句**：每个原句只循环完整句。
+- **全部分句**：按 julebu 原顺序循环片段，最后循环该句完整句；每个片段和完整句都能单独循环、单独确认。
+- 当前条目按“循环间隔”一直重复，或达到“每项最多循环”后停下等待确认；**不会自动切句**。
+- 点击字幕卡可显示/隐藏中文；点击“设 A / 设 B”可把循环限制在当前句的任意区间。
+- 设置包括：默认模式、0.5x–1.5x 速度、0–10s 间隔、最多循环次数、中文显示、Wake Lock、确认后自动播放下一句。
+- 进度按课程和模式分别保存在 `localStorage`；替换同 id 课程时会尽量保留并夹取到有效范围。
+
+## 生成课程包
+
+要求 macOS + 仓库内的 Kokoro 运行环境。生成器复用 [apps/cli/runtime/python/tts.py](../cli/runtime/python/tts.py) 的 `KokoroRuntime`，不会启动旧应用的页面服务。
+
+```sh
+# 只看统计和条目，不合成音频
+pnpm listener:generate -- --input outputs/foo.md --title "标题" --slug foo --dry-run
+
+# 正式生成
+pnpm listener:generate -- --input outputs/foo.md --title "标题" --slug foo
+```
+
+参数：
+
+| 参数        | 说明                                          |
+| ----------- | --------------------------------------------- |
+| `--input`   | julebu Markdown，相对仓库根目录或绝对路径     |
+| `--title`   | 课程标题，默认取文件名                        |
+| `--slug`    | 课程 id，默认从文件名生成；只允许 `[a-z0-9-]` |
+| `--out`     | 输出目录，默认 `outputs/listener/`            |
+| `--limit`   | 只处理前 N 个原句，适合试听                   |
+| `--force`   | 重新合成已有音频                              |
+| `--dry-run` | 只解析并打印两种模式统计                      |
+| `--open`    | 生成后在 Finder 中打开输出目录                |
+
+生成器会为每个片段和完整句各生成一个 MP3，按文本 sha256 命名；重复文本共用文件。包内是 `lesson.json` + `audio/*.mp3`，应用导入时会校验格式、路径、条目数量和大小（≤150MB 解压）。
+
+### 为什么不用手机端 TTS
+
+浏览器内置语音音色随设备变化，无法保持 Kokoro 音色；手机端本地跑模型又要下载数百 MB 并承担性能/存储成本。预生成 MP3 只在电脑上做一次，手机只读本地文件，运行费用为 0。
+
+### 为什么不做视频
+
+音频 + 应用内 HTML 字幕卡体积约为视频的 1/10，速度、间隔、A-B 全都能实时调，字幕可选中、可切换中英；视频只在确实需要分享成品时才值得预生成。
+
+## 安装到 iPhone
+
+1. Safari 打开部署地址（默认 `https://reinerlau.github.io/phraseweave/`）。
+2. 点分享 → “添加到主屏幕”。
+3. 从主屏幕启动；课程数据只在这台 iPhone 的浏览器里。
+4. 课程包通过 AirDrop/iCloud 进入“文件”，再在应用内导入。
+
+## 隐私与存储
+
+- 仓库和 GitHub Pages 只有应用壳，没有课程内容。
+- 导入后原文、译文、音频和进度都在本机 IndexedDB / `localStorage`。
+- 导入成功后会请求 `navigator.storage.persist()`；但 Safari 仍可能回收站点数据。**请保留原始 zip**，课程丢失可重新导入。
+- 删除课程或“清空全部数据”会删除本机音频和进度；设置里可查看已用空间。
+
+## iOS 限制
+
+- iOS 会挂起后台网页的 JavaScript；锁屏/切到其他应用后，`setTimeout`、`ended`、间隔循环和“等待确认”都不能可靠运行。
+- 本应用在 `visibilitychange` 变为 hidden 时主动暂停并保存进度，回到前台显示“继续”，绝不静默跳到下一句。
+- 播放时会请求 Wake Lock，尽量保持屏幕常亮；如果系统拒绝，可在 iPhone 设置里延长自动锁屏时间。
+- `0.5x–1.5x` 的保持音高依赖 `preservesPitch`（iOS 17.2+）；旧系统可能变调。
+- 应用使用 `navigator.audioSession.type = "playback"`（支持时）改善音频路由，但不承诺后台播放。
+
+## 开发
+
+```sh
+pnpm install
+pnpm -F @phraseweave/listener dev        # http://localhost:5174
+pnpm -F @phraseweave/listener test
+pnpm -F @phraseweave/listener build
+```
+
+目录：
+
+```text
+apps/listener/
+  src/lib/julebu.ts       完整句 + 片段解析器（生成器共用）
+  src/lib/pack.ts         课程包校验
+  src/lib/storage.ts      IndexedDB
+  src/lib/settings.ts     设置
+  src/lib/progress.ts     两种模式进度
+  src/composables/        播放、导入、Wake Lock、Media Session、hash 路由
+  src/components/         课程列表、播放页、字幕卡、设置、帮助
+  scripts/generate.ts     TS 生成器
+  scripts/synthesize.py   Kokoro 合成
+  tests/fixtures/         合成测试数据（不含用户内容）
+```
+
+## 部署
+
+- GitHub Pages 只发布 `apps/listener/dist`。
+- 工作流：`.github/workflows/listener-pages.yml`，从 `dev` 分支触发；它只发布听读 PWA 的应用壳，不参与 npm 包或桌面端发布。
+- 构建时 `LISTENER_BASE_PATH=/<repo>/`（本仓库为 `/phraseweave/`）。
+- 一次性设置：仓库 Settings → Pages → Source 选择 **GitHub Actions**。
+- 课程包不需要重新部署；它只在电脑和手机之间传输。
+
+`outputs/listener/` 和 `*.listener.zip` 已在 `.gitignore` 中，课程内容不会误提交。

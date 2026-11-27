@@ -2,6 +2,18 @@
 
 在 Codex 中调用 phraseweave Skill，把英文原文变成双语练习链，自动导入本地练习清单，然后打开返回的链接练习。每条练习看中文输入英文，支持发音、空格确认和回车求助。
 
+## 单句循环听读
+
+仓库还包含一个独立的静态 PWA [`apps/listener`](apps/listener/README.md)。它把 julebu 生成的完整句和所有分句做成单句循环朗读，直到点“下一句”才切换；支持调整速度、每遍间隔和 A-B 范围。
+
+课程内容不进入仓库或 GitHub Pages：在电脑上用包装 Skill `julebu-listener`（或手动 `pnpm listener:generate`）预生成 Kokoro 音频和 `.listener.zip`，通过 AirDrop/iCloud 传到 iPhone，在应用内导入。手机只播放本地文件，没有服务器、账号、数据库或运行时 TTS。
+
+```sh
+pnpm listener:generate -- --input outputs/foo.md --title "课程标题" --slug foo
+```
+
+iPhone 安装、课程包格式和 iOS 前台限制见 [`apps/listener/README.md`](apps/listener/README.md)，设计取舍见 [ADR 0043](docs/adr/0043-listener-local-packs.md)。
+
 ## 本地开发
 
 在 Apple Silicon Mac 上运行 `pnpm install` 和 `pnpm cli:build`。运行 `pnpm cli:dev` 可打开本地应用。
