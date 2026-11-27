@@ -76,6 +76,18 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* black-translucent status bar uses white text; keep it readable in light mode. */
+@media (prefers-color-scheme: light) and (display-mode: standalone) {
+  body::before {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 80;
+    height: env(safe-area-inset-top, 0px);
+    background: #1b1a17;
+    content: "";
+  }
+}
+
 button,
 input {
   font: inherit;
