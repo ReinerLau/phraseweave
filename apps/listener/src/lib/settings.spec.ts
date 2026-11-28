@@ -34,6 +34,13 @@ describe("settings", () => {
     expect(settings.autoPlayNext).toBe(false);
   });
 
+  it("snaps persisted speeds to the nearest preset", () => {
+    expect(normalizeSettings({ rate: 0.65 }).rate).toBe(0.75);
+    expect(normalizeSettings({ rate: 0.9 }).rate).toBe(1);
+    expect(normalizeSettings({ rate: 0.875 }).rate).toBe(0.75);
+    expect(normalizeSettings({ rate: 0.51 }).rate).toBe(0.5);
+  });
+
   it("updates and persists the singleton settings", () => {
     const { settings, update } = useSettings();
     update({ rate: 0.75, intervalMs: 4000, showChinese: false });

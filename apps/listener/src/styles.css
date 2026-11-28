@@ -1125,11 +1125,12 @@ h3 {
   cursor: pointer;
 }
 
-.range-labels {
+.setting-block {
+  margin-top: 10px;
+}
+
+.speed-row {
   display: flex;
-  justify-content: space-between;
-  color: var(--faint);
-  font-size: 0.68rem;
 }
 
 .pill-group {
@@ -1154,6 +1155,19 @@ h3 {
   border-color: transparent;
   color: var(--accent-ink);
   background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+}
+
+.rate-picker.is-fill {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.rate-picker.is-fill .pill {
+  min-height: 34px;
+  padding: 0;
+  font-size: 0.78rem;
 }
 
 .toggle-row {

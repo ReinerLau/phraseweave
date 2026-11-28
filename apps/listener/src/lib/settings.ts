@@ -5,8 +5,20 @@ import { DEFAULT_SETTINGS, isContentMode } from "./types";
 
 export const SETTINGS_KEY = "phraseweave-listener-settings-v1";
 
+/** Clickable reading-speed presets; also the persisted values. */
+export const RATE_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5] as const;
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
+}
+
+/** Snap to the nearest preset, preferring the slower one on a tie. */
+export function snapRate(value: number): number {
+  let best: number = RATE_OPTIONS[0];
+  for (const option of RATE_OPTIONS) {
+    if (Math.abs(option - value) < Math.abs(best - value)) best = option;
+  }
+  return best;
 }
 
 function storage() {
@@ -35,7 +47,7 @@ export function normalizeSettings(value: unknown): Settings {
       ? source.defaultMode
       : DEFAULT_SETTINGS.defaultMode,
     rate: Number.isFinite(rate)
-      ? Math.round(clamp(rate, 0.5, 1.5) * 20) / 20
+      ? snapRate(clamp(rate, RATE_OPTIONS[0], RATE_OPTIONS[RATE_OPTIONS.length - 1]))
       : DEFAULT_SETTINGS.rate,
     intervalMs: Number.isFinite(intervalMs)
       ? Math.round(clamp(intervalMs, 0, 10_000) / 500) * 500

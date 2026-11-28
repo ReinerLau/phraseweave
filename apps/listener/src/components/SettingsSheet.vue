@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ContentMode, Settings } from "../lib/types";
+import RatePicker from "./RatePicker.vue";
 
 defineProps<{
   open: boolean;
@@ -21,8 +22,8 @@ const loopOptions: Array<{ value: number | null; label: string }> = [
   { value: 10, label: "10 遍" },
 ];
 
-function rate(event: Event) {
-  emit("update", { rate: Number((event.target as HTMLInputElement).value) });
+function rate(value: number) {
+  emit("update", { rate: value });
 }
 
 function interval(event: Event) {
@@ -103,21 +104,16 @@ function loops(value: number | null) {
           </section>
 
           <section class="setting-group">
-            <div class="setting-row">
-              <h3>朗读速度</h3>
-              <output>{{ settings.rate.toFixed(2).replace(/0+$/, "").replace(/\.$/, "") }}x</output>
+            <h3>朗读速度</h3>
+            <div class="setting-block">
+              <RatePicker
+                :model-value="settings.rate"
+                @update:model-value="rate"
+              />
             </div>
-            <input
-              class="range"
-              type="range"
-              min="0.5"
-              max="1.5"
-              step="0.05"
-              :value="settings.rate"
-              aria-label="朗读速度"
-              @input="rate"
-            />
-            <div class="range-labels"><span>0.5x 慢</span><span>1.5x 快</span></div>
+            <p class="setting-note">
+              点一下即可切换，播放中立即生效；之前保存的速度会自动对齐到最近档位。
+            </p>
           </section>
 
           <section class="setting-group">

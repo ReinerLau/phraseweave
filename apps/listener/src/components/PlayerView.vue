@@ -19,6 +19,7 @@ import { getAudioBytes } from "../lib/storage";
 import Icon from "./Icon.vue";
 import ModeSwitch from "./ModeSwitch.vue";
 import PlaybackControls from "./PlaybackControls.vue";
+import RatePicker from "./RatePicker.vue";
 import SubtitleCard from "./SubtitleCard.vue";
 
 const props = defineProps<{ lesson: Lesson }>();
@@ -162,6 +163,10 @@ async function restart() {
 
 async function replay() {
   await player.replay();
+}
+
+function setRate(rate: number) {
+  update({ rate });
 }
 
 function toggleAB() {
@@ -363,6 +368,14 @@ function showChinese() {
           :class="{ 'is-active': player.state.value === 'playing' }"
         ></span>
         <span>{{ loopStatus }}</span>
+      </div>
+
+      <div class="speed-row">
+        <RatePicker
+          :model-value="settings.rate"
+          fill
+          @update:model-value="setRate"
+        />
       </div>
 
       <p
