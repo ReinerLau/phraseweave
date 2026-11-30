@@ -2,10 +2,7 @@
 import { formatRate } from "../lib/format";
 import { RATE_OPTIONS } from "../lib/settings";
 
-defineProps<{
-  modelValue: number;
-  fill?: boolean;
-}>();
+defineProps<{ modelValue: number }>();
 
 const emit = defineEmits<{ "update:modelValue": [rate: number] }>();
 </script>
@@ -13,7 +10,6 @@ const emit = defineEmits<{ "update:modelValue": [rate: number] }>();
 <template>
   <div
     class="pill-group rate-picker"
-    :class="{ 'is-fill': fill }"
     role="group"
     aria-label="朗读速度"
   >

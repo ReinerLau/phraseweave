@@ -2,9 +2,10 @@
 import type { ContentMode, Settings } from "../lib/types";
 import RatePicker from "./RatePicker.vue";
 
-defineProps<{
+const props = defineProps<{
   open: boolean;
   settings: Settings;
+  contentMode: ContentMode;
   wakeLockSupported: boolean;
   storageUsage?: string;
 }>();
@@ -12,6 +13,7 @@ defineProps<{
 const emit = defineEmits<{
   close: [];
   update: [patch: Partial<Settings>];
+  "update:contentMode": [mode: ContentMode];
   clearData: [];
 }>();
 
@@ -26,8 +28,9 @@ function rate(value: number) {
   emit("update", { rate: value });
 }
 
-function defaultMode(mode: ContentMode) {
-  emit("update", { defaultMode: mode });
+function selectMode(mode: ContentMode) {
+  if (mode === props.contentMode) return;
+  emit("update:contentMode", mode);
 }
 
 function toggle(
@@ -74,32 +77,34 @@ function loops(value: number | null) {
 
         <div class="sheet-body">
           <section class="setting-group">
-            <h3>默认朗读内容</h3>
+            <h3>朗读内容</h3>
             <div
               class="pill-group"
               role="group"
-              aria-label="默认朗读内容"
+              aria-label="朗读内容"
             >
               <button
                 type="button"
                 class="pill"
-                :class="{ 'is-active': settings.defaultMode === 'sentence' }"
-                :aria-pressed="settings.defaultMode === 'sentence'"
-                @click="defaultMode('sentence')"
+                :class="{ 'is-active': contentMode === 'sentence' }"
+                :aria-pressed="contentMode === 'sentence'"
+                @click="selectMode('sentence')"
               >
                 完整句
               </button>
               <button
                 type="button"
                 class="pill"
-                :class="{ 'is-active': settings.defaultMode === 'all' }"
-                :aria-pressed="settings.defaultMode === 'all'"
-                @click="defaultMode('all')"
+                :class="{ 'is-active': contentMode === 'all' }"
+                :aria-pressed="contentMode === 'all'"
+                @click="selectMode('all')"
               >
                 全部分句
               </button>
             </div>
-            <p class="setting-note">已经打开过的课程会记住上次使用的内容模式。</p>
+            <p class="setting-note">
+              播放中切换会立即生效；打开过的课程会沿用上次的模式，新课程使用这里的选择。
+            </p>
           </section>
 
           <section class="setting-group">

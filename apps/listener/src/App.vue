@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-import type { Lesson, Settings } from "./lib/types";
+import type { ContentMode, Lesson, Settings } from "./lib/types";
 import CatalogView from "./components/CatalogView.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
 import HelpSheet from "./components/HelpSheet.vue";
@@ -12,7 +12,12 @@ import ToastMessage from "./components/ToastMessage.vue";
 import { useHashRoute } from "./composables/useHashRoute";
 import { usePackImport } from "./composables/usePackImport";
 import { formatBytes } from "./lib/format";
-import { clearAllProgress, clearProgressForLesson, saveLastLesson } from "./lib/progress";
+import {
+  clearAllProgress,
+  clearProgressForLesson,
+  loadLastMode,
+  saveLastLesson,
+} from "./lib/progress";
 import { useSettings } from "./lib/settings";
 import { clearStorage, deleteLesson, getAllLessons } from "./lib/storage";
 
@@ -47,6 +52,20 @@ const currentLesson = computed(() => {
   if (current.name !== "lesson") return undefined;
   return lessons.value.find((lesson) => lesson.id === current.id);
 });
+
+const contentMode = ref<ContentMode>(settings.defaultMode);
+watch(
+  () => currentLesson.value?.id,
+  (id) => {
+    if (!id) return;
+    contentMode.value = loadLastMode(id) ?? settings.defaultMode;
+  },
+  { immediate: true },
+);
+
+const settingsContentMode = computed<ContentMode>(() =>
+  currentLesson.value ? contentMode.value : settings.defaultMode,
+);
 
 const wakeLockSupported =
   typeof navigator !== "undefined" && "wakeLock" in (navigator as Navigator);
@@ -104,6 +123,11 @@ function openSettings() {
 function updateSettings(patch: Partial<Settings>) {
   update(patch);
   void refreshStorageUsage();
+}
+
+function changeContentMode(mode: ContentMode) {
+  contentMode.value = mode;
+  update({ defaultMode: mode });
 }
 
 function triggerImport() {
@@ -239,6 +263,7 @@ onBeforeUnmount(() => {
         v-else-if="route.name === 'lesson' && currentLesson"
         :key="currentLesson.id"
         :lesson="currentLesson"
+        :mode="contentMode"
         @back="goCatalog"
         @settings="openSettings"
         @help="showHelp = true"
@@ -259,10 +284,12 @@ onBeforeUnmount(() => {
     <SettingsSheet
       :open="showSettings"
       :settings="settings"
+      :content-mode="settingsContentMode"
       :wake-lock-supported="wakeLockSupported"
       :storage-usage="storageUsage"
       @close="showSettings = false"
       @update="updateSettings"
+      @update:content-mode="changeContentMode"
       @clear-data="confirmingClear = true"
     />
 

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Lesson } from "./lib/types";
 import App from "./App.vue";
+import { loadLastMode } from "./lib/progress";
 import { resetSettingsForTests, SETTINGS_KEY } from "./lib/settings";
 import { putLessonWithAudio, resetStorageForTests } from "./lib/storage";
 
@@ -52,6 +53,7 @@ describe("App", () => {
     const settingsButton = wrapper.get('button[aria-label="设置"]');
     await settingsButton.trigger("click");
     expect(wrapper.text()).toContain("播放偏好");
+    expect(wrapper.text()).toContain("朗读内容");
     expect(wrapper.text()).toContain("朗读速度");
     expect(wrapper.text()).not.toContain("循环间隔");
     expect(wrapper.text()).not.toContain("A-B");
@@ -83,5 +85,34 @@ describe("App", () => {
     expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toMatchObject({
       showProgress: false,
     });
+  });
+
+  it("keeps the mode and speed controls in settings and applies a mode change live", async () => {
+    await putLessonWithAudio(lesson, new Map());
+    window.location.hash = "#/lesson/demo";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    expect(wrapper.find(".mode-switch").exists()).toBe(false);
+    expect(wrapper.find(".speed-row").exists()).toBe(false);
+    expect(wrapper.find(".rate-picker").exists()).toBe(false);
+
+    await wrapper.get('button[aria-label="设置"]').trigger("click");
+    expect(wrapper.find(".rate-picker").exists()).toBe(true);
+
+    const allPill = wrapper.findAll("button").find((button) => button.text() === "全部分句");
+    expect(allPill).toBeDefined();
+    await allPill!.trigger("click");
+
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toMatchObject({
+      defaultMode: "all",
+    });
+    expect(loadLastMode("demo")).toBe("all");
+
+    await wrapper.get('button[aria-label="关闭设置"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.find(".progress-copy").text()).toContain("全部分句");
   });
 });

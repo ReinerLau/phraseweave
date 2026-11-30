@@ -19,12 +19,4 @@ describe("RatePicker", () => {
     await wrapper.findAll("button")[0]?.trigger("click");
     expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([0.25]);
   });
-
-  it("fills the width only when asked", () => {
-    const plain = mount(RatePicker, { props: { modelValue: 1 } });
-    expect(plain.classes()).not.toContain("is-fill");
-
-    const filled = mount(RatePicker, { props: { modelValue: 1, fill: true } });
-    expect(filled.classes()).toContain("is-fill");
-  });
 });

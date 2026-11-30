@@ -6,45 +6,30 @@ import { useAudioPlayer } from "../composables/useAudioPlayer";
 import { useMediaSession } from "../composables/useMediaSession";
 import { useWakeLock } from "../composables/useWakeLock";
 import { itemsForMode } from "../lib/pack";
-import {
-  clampProgress,
-  loadLastMode,
-  loadProgress,
-  saveLastMode,
-  saveProgress,
-} from "../lib/progress";
+import { clampProgress, loadProgress, saveLastMode, saveProgress } from "../lib/progress";
 import { useSettings } from "../lib/settings";
 import { getAudioBytes } from "../lib/storage";
 import Icon from "./Icon.vue";
-import ModeSwitch from "./ModeSwitch.vue";
 import PlaybackControls from "./PlaybackControls.vue";
-import RatePicker from "./RatePicker.vue";
 import SubtitleCard from "./SubtitleCard.vue";
 
-const props = defineProps<{ lesson: Lesson }>();
+const props = defineProps<{ lesson: Lesson; mode: ContentMode }>();
 const emit = defineEmits<{ back: []; settings: []; help: [] }>();
 
-const { settings, update } = useSettings();
-const counts = computed(() => ({
-  sentence: itemsForMode(props.lesson.items, "sentence").length,
-  all: props.lesson.items.length,
-}));
+const { settings } = useSettings();
 
-const initialMode = loadLastMode(props.lesson.id) ?? settings.defaultMode;
-const mode = ref<ContentMode>(initialMode);
-const filteredItems = computed(() => itemsForMode(props.lesson.items, mode.value));
+const filteredItems = computed(() => itemsForMode(props.lesson.items, props.mode));
 const initialProgress = clampProgress(
-  loadProgress(props.lesson.id, mode.value),
+  loadProgress(props.lesson.id, props.mode),
   filteredItems.value.length,
 );
-const currentIndexRef = ref(initialProgress.index);
 const prefetchedUrls = new Map<string, string>();
 const storageError = ref("");
 
 let suppressSave = false;
 
-function save(index: number) {
-  saveProgress(props.lesson.id, mode.value, {
+function save(index: number, mode: ContentMode = props.mode) {
+  saveProgress(props.lesson.id, mode, {
     index,
     updatedAt: Date.now(),
   });
@@ -65,7 +50,6 @@ const player = useAudioPlayer({
     return URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
   },
   onIndexChange: (index) => {
-    currentIndexRef.value = index;
     if (suppressSave) return;
     save(index);
   },
@@ -103,22 +87,23 @@ const footerHint = computed(() =>
     : "当前条目会一直循环，只有点箭头才切句 · 锁屏/后台会暂停",
 );
 
-async function switchMode(nextMode: ContentMode) {
-  if (nextMode === mode.value) return;
-  save(player.currentIndex.value);
-  player.stop();
-  mode.value = nextMode;
-  saveLastMode(props.lesson.id, nextMode);
-  const items = itemsForMode(props.lesson.items, nextMode);
-  const progress = clampProgress(loadProgress(props.lesson.id, nextMode), items.length);
-  currentIndexRef.value = progress.index;
-  suppressSave = true;
-  try {
-    await player.setIndex(progress.index, false);
-  } finally {
-    suppressSave = false;
-  }
-}
+watch(
+  () => props.mode,
+  async (nextMode, previousMode) => {
+    if (!previousMode || nextMode === previousMode) return;
+    save(player.currentIndex.value, previousMode);
+    player.stop();
+    saveLastMode(props.lesson.id, nextMode);
+    const items = itemsForMode(props.lesson.items, nextMode);
+    const progress = clampProgress(loadProgress(props.lesson.id, nextMode), items.length);
+    suppressSave = true;
+    try {
+      await player.setIndex(progress.index, false);
+    } finally {
+      suppressSave = false;
+    }
+  },
+);
 
 async function togglePlay() {
   await player.toggle();
@@ -130,10 +115,6 @@ async function next() {
 
 async function previous() {
   await player.previous();
-}
-
-function setRate(rate: number) {
-  update({ rate });
 }
 
 const wakeLock = useWakeLock();
@@ -289,13 +270,6 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <ModeSwitch
-        :model-value="mode"
-        :sentence-count="counts.sentence"
-        :all-count="counts.all"
-        @update:model-value="switchMode"
-      />
-
       <SubtitleCard
         :item="player.currentItem.value"
         :always-show-english="settings.alwaysShowEnglish"
@@ -312,14 +286,6 @@ onBeforeUnmount(() => {
           :class="{ 'is-active': player.state.value === 'playing' }"
         ></span>
         <span>{{ loopStatus }}</span>
-      </div>
-
-      <div class="speed-row">
-        <RatePicker
-          :model-value="settings.rate"
-          fill
-          @update:model-value="setRate"
-        />
       </div>
 
       <p
