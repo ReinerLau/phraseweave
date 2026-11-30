@@ -5,7 +5,6 @@ import type { ContentMode, Lesson } from "../lib/types";
 import { useAudioPlayer } from "../composables/useAudioPlayer";
 import { useMediaSession } from "../composables/useMediaSession";
 import { useWakeLock } from "../composables/useWakeLock";
-import { formatClock } from "../lib/format";
 import { itemsForMode } from "../lib/pack";
 import {
   clampProgress,
@@ -40,7 +39,6 @@ const initialProgress = clampProgress(
 );
 const currentIndexRef = ref(initialProgress.index);
 const prefetchedUrls = new Map<string, string>();
-const showAB = ref(false);
 const storageError = ref("");
 
 let suppressSave = false;
@@ -134,36 +132,8 @@ async function previous() {
   await player.previous();
 }
 
-async function replay() {
-  await player.replay();
-}
-
 function setRate(rate: number) {
   update({ rate });
-}
-
-function toggleAB() {
-  showAB.value = !showAB.value;
-}
-
-function enableAB(enabled: boolean) {
-  player.enableAB(enabled);
-}
-
-function setA() {
-  player.setA();
-}
-
-function setB() {
-  player.setB();
-}
-
-function resetAB() {
-  player.resetAB();
-}
-
-function seekPosition(event: Event) {
-  player.seek(Number((event.target as HTMLInputElement).value));
 }
 
 const wakeLock = useWakeLock();
@@ -254,10 +224,6 @@ onBeforeUnmount(() => {
   for (const url of prefetchedUrls.values()) URL.revokeObjectURL(url);
   prefetchedUrls.clear();
 });
-
-function clock(seconds: number) {
-  return formatClock(seconds);
-}
 </script>
 
 <template>
@@ -359,88 +325,6 @@ function clock(seconds: number) {
       >
         {{ errorText }}
       </p>
-
-      <section class="ab-panel">
-        <button
-          type="button"
-          class="ab-toggle"
-          :aria-expanded="showAB"
-          :aria-pressed="player.abEnabled.value"
-          @click="toggleAB"
-        >
-          <Icon
-            name="loop"
-            :size="17"
-          />
-          A-B 循环
-          <span v-if="player.abEnabled.value">
-            {{ clock(player.abA.value) }} –
-            {{ player.abB.value === null ? "句末" : clock(player.abB.value) }}
-          </span>
-        </button>
-        <div
-          v-if="showAB"
-          class="ab-body"
-        >
-          <label class="toggle-row compact-toggle">
-            <span>
-              <strong>只循环 A-B 范围</strong>
-              <small>默认是整句；播放到想要的位置后点“设 A/B”即可</small>
-            </span>
-            <input
-              type="checkbox"
-              :checked="player.abEnabled.value"
-              @change="enableAB(($event.target as HTMLInputElement).checked)"
-            />
-          </label>
-          <div class="ab-scrub">
-            <input
-              class="range"
-              type="range"
-              min="0"
-              :max="player.duration.value || 0"
-              step="0.05"
-              :value="player.position.value"
-              aria-label="当前播放位置"
-              @input="seekPosition"
-            />
-            <div class="ab-times">
-              <span>{{ clock(player.position.value) }}</span>
-              <span>{{ clock(player.duration.value) }}</span>
-            </div>
-          </div>
-          <div class="ab-actions">
-            <button
-              type="button"
-              class="ghost-button compact"
-              @click="setA"
-            >
-              设 A
-            </button>
-            <button
-              type="button"
-              class="ghost-button compact"
-              @click="setB"
-            >
-              设 B
-            </button>
-            <button
-              type="button"
-              class="ghost-button compact"
-              @click="resetAB"
-            >
-              重置
-            </button>
-            <button
-              type="button"
-              class="ghost-button compact"
-              @click="replay"
-            >
-              从头重播
-            </button>
-          </div>
-        </div>
-      </section>
     </main>
 
     <footer class="player-footer">

@@ -62,8 +62,7 @@ const emit = defineEmits<{
         <p class="eyebrow">julebu · Kokoro</p>
         <h1>一句一句，<br /><em>听进脑子里。</em></h1>
         <p class="catalog-lead">
-          完整句或全部分句，单句循环到你说“下一句”。速度、间隔和 A-B 范围随时可调；
-          所有课程只保存在这台设备。
+          完整句或全部分句，单句循环到你说“下一句”。速度、间隔随时可调； 所有课程只保存在这台设备。
         </p>
         <div class="catalog-cta-row">
           <button

@@ -135,34 +135,6 @@ describe("useAudioPlayer", () => {
     expect(player.state.value).toBe("playing");
   });
 
-  it("loops a manual A-B range", async () => {
-    player.enableAB(true);
-    player.setA(1);
-    player.setB(3);
-    await player.play();
-    expect(audio.currentTime).toBe(1);
-
-    player.seek(2);
-    expect(audio.currentTime).toBe(2);
-    expect(player.position.value).toBe(2);
-
-    audio.currentTime = 3;
-    audio.dispatch("timeupdate");
-    expect(player.state.value).toBe("waiting");
-    expect(player.loopCount.value).toBe(1);
-
-    await vi.advanceTimersByTimeAsync(1500);
-    expect(audio.currentTime).toBe(1);
-    expect(player.state.value).toBe("playing");
-  });
-
-  it("rejects an invalid B point", () => {
-    player.enableAB(true);
-    player.setA(4);
-    player.setB(2);
-    expect(player.error.value).toContain("B 点");
-  });
-
   it("pauses and flags leaving the page", async () => {
     await player.play();
     player.pauseForHidden();
@@ -187,15 +159,5 @@ describe("useAudioPlayer", () => {
     await player.next();
     expect(player.currentIndex.value).toBe(0);
     expect(player.state.value).toBe("idle");
-  });
-
-  it("resets A-B when the item changes", async () => {
-    player.enableAB(true);
-    player.setA(1);
-    player.setB(3);
-    await player.next();
-    expect(player.abEnabled.value).toBe(false);
-    expect(player.abA.value).toBe(0);
-    expect(player.abB.value).toBeNull();
   });
 });

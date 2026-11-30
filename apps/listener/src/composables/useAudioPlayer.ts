@@ -37,12 +37,8 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
   const loopCount = ref(0);
   const gapRemainingMs = ref(0);
   const duration = ref(0);
-  const position = ref(0);
   const error = ref("");
   const pausedByVisibility = ref(false);
-  const abEnabled = ref(false);
-  const abA = ref(0);
-  const abB = ref<number | null>(null);
 
   const items = computed(() => options.getItems());
   const currentItem = computed<LessonItem | undefined>(() => items.value[currentIndex.value]);
@@ -54,7 +50,6 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
   let currentUrl: string | undefined;
   let loadToken = 0;
   let playToken = 0;
-  let pendingSeek: number | null = null;
 
   function revokeUrl() {
     if (currentUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
@@ -110,8 +105,6 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     audio.pause();
     audio.loop = false;
     duration.value = 0;
-    position.value = 0;
-    pendingSeek = null;
     error.value = "";
     loopCount.value = 0;
     if (!item) {
@@ -153,12 +146,10 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     state.value = "playing";
     applyPlaybackSettings();
     audio.loop = false;
-    const target = abEnabled.value ? abA.value : 0;
     try {
-      audio.currentTime = target;
-      position.value = target;
+      audio.currentTime = 0;
     } catch {
-      pendingSeek = target;
+      // Safari can reject an early seek; the default start position is still safe.
     }
     try {
       await audio.play();
@@ -229,7 +220,6 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     if (!list.length) return;
     const target = Math.min(list.length - 1, Math.max(0, Math.floor(index)));
     currentIndex.value = target;
-    resetAB();
     options.onIndexChange?.(target);
     await loadCurrent();
     if (autoplay) await startPlayback();
@@ -256,14 +246,6 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     await startPlayback();
   }
 
-  async function replay() {
-    if (state.value === "playing") {
-      audio.currentTime = abEnabled.value ? abA.value : 0;
-      return;
-    }
-    await play();
-  }
-
   function stop() {
     playToken += 1;
     clearGap();
@@ -271,70 +253,8 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     state.value = "idle";
   }
 
-  function enableAB(enabled: boolean) {
-    abEnabled.value = enabled;
-    if (!enabled) return;
-    if (abB.value === null || abB.value <= abA.value + 0.1) {
-      abA.value = 0;
-      abB.value = duration.value > 0.1 ? duration.value : null;
-    }
-  }
-
-  function setA(value = audio.currentTime) {
-    const max = duration.value > 0 ? duration.value : Math.max(0, value);
-    abA.value = Math.min(Math.max(0, value), max);
-    if (abB.value !== null && abB.value <= abA.value + 0.1) abB.value = null;
-  }
-
-  function setB(value = audio.currentTime) {
-    const max = duration.value > 0 ? duration.value : Math.max(0, value);
-    const target = Math.min(Math.max(0, value), max);
-    if (target <= abA.value + 0.1) {
-      error.value = "B 点必须晚于 A 点。";
-      return;
-    }
-    abB.value = target;
-  }
-
-  function resetAB() {
-    abEnabled.value = false;
-    abA.value = 0;
-    abB.value = null;
-  }
-
-  function seek(value: number) {
-    const target = Math.min(Math.max(0, value), duration.value || value);
-    try {
-      audio.currentTime = target;
-      position.value = target;
-    } catch {
-      // Some browsers reject seeking before metadata; the next play starts at A/0.
-    }
-  }
-
   function onLoadedMetadata() {
     duration.value = Number.isFinite(audio.duration) ? audio.duration : 0;
-    if (pendingSeek !== null) {
-      try {
-        audio.currentTime = pendingSeek;
-        position.value = pendingSeek;
-      } catch {
-        // Safari can reject an early seek; the default start position is still safe.
-      }
-      pendingSeek = null;
-    }
-    if (abEnabled.value && (abB.value === null || abB.value > duration.value)) {
-      abB.value = duration.value;
-    }
-  }
-
-  function onTimeUpdate() {
-    position.value = audio.currentTime;
-    if (!abEnabled.value || abB.value === null || state.value !== "playing") return;
-    if (audio.currentTime >= abB.value - 0.02) {
-      audio.pause();
-      handleCycleEnd();
-    }
   }
 
   function onEnded() {
@@ -347,7 +267,6 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
   }
 
   audio.addEventListener("loadedmetadata", onLoadedMetadata);
-  audio.addEventListener("timeupdate", onTimeUpdate);
   audio.addEventListener("ended", onEnded);
   audio.addEventListener("error", onAudioError);
 
@@ -390,7 +309,6 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
       document.removeEventListener("visibilitychange", onVisibilityChange);
     }
     audio.removeEventListener("loadedmetadata", onLoadedMetadata);
-    audio.removeEventListener("timeupdate", onTimeUpdate);
     audio.removeEventListener("ended", onEnded);
     audio.removeEventListener("error", onAudioError);
     clearGap();
@@ -405,13 +323,8 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     currentItem,
     loopCount,
     gapRemainingMs,
-    duration,
-    position,
     error,
     pausedByVisibility,
-    abEnabled,
-    abA,
-    abB,
     isPlaying,
     totalItems,
     play,
@@ -419,14 +332,8 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     toggle: () => (state.value === "playing" ? pause() : play()),
     next,
     previous,
-    replay,
     stop,
     setIndex: goToIndex,
-    enableAB,
-    setA,
-    setB,
-    resetAB,
-    seek,
     pauseForHidden,
     loadCurrent,
   };

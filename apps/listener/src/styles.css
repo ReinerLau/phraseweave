@@ -882,66 +882,6 @@ h3 {
   line-height: 1.5;
 }
 
-.ab-panel {
-  display: grid;
-  gap: 8px;
-}
-
-.ab-toggle {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 2px;
-  border: 0;
-  color: var(--faint);
-  background: transparent;
-  font-size: 0.78rem;
-  cursor: pointer;
-}
-
-.ab-toggle[aria-expanded="true"],
-.ab-toggle[aria-pressed="true"] {
-  color: var(--accent);
-}
-
-.ab-toggle span {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-
-.ab-body {
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--bg-soft);
-}
-
-.ab-scrub {
-  display: grid;
-  gap: 4px;
-}
-
-.ab-scrub .range {
-  height: 24px;
-}
-
-.ab-times {
-  display: flex;
-  justify-content: space-between;
-  color: var(--faint);
-  font-size: 0.68rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.ab-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 .player-footer {
   position: sticky;
   bottom: 0;
@@ -1218,10 +1158,6 @@ h3 {
 .toggle-row input[type="checkbox"]:checked::after {
   background: var(--accent-ink);
   transform: translateX(20px);
-}
-
-.compact-toggle {
-  padding: 0;
 }
 
 .help-body {

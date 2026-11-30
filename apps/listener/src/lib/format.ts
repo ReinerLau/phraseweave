@@ -26,10 +26,3 @@ export function itemBadge(kind: "segment" | "sentence", index?: number, count?: 
   if (index && count) return `片段 ${index}/${count}`;
   return "片段";
 }
-
-export function formatClock(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds < 0) return "0:00.0";
-  const minutes = Math.floor(seconds / 60);
-  const rest = seconds - minutes * 60;
-  return `${minutes}:${rest.toFixed(1).padStart(4, "0")}`;
-}
