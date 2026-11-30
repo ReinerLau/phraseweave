@@ -88,6 +88,23 @@ describe("App", () => {
     });
   });
 
+  it("keeps the loop status inside the subtitle card", async () => {
+    await putLessonWithAudio(lesson, new Map());
+    window.location.hash = "#/lesson/demo";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    expect(wrapper.find(".player-main > .loop-status").exists()).toBe(false);
+    const visible = wrapper.get(".subtitle-card .subtitle-status");
+    expect(visible.find(".loop-dot").exists()).toBe(true);
+    expect(visible.text()).not.toBe("");
+    expect(wrapper.get('.player-main .visually-hidden[aria-live="polite"]').text()).toBe(
+      visible.text(),
+    );
+  });
+
   it("keeps the mode and speed controls in settings and applies a mode change live", async () => {
     await putLessonWithAudio(lesson, new Map());
     window.location.hash = "#/lesson/demo";

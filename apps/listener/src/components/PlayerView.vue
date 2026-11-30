@@ -61,7 +61,6 @@ const displayIndex = computed(() => Math.min(total.value, player.currentIndex.va
 const progressPercent = computed(() =>
   total.value > 0 ? ((player.currentIndex.value + 1) / total.value) * 100 : 0,
 );
-const atLast = computed(() => total.value > 0 && player.currentIndex.value >= total.value - 1);
 const canNext = computed(() => total.value > 0);
 
 const loopStatus = computed(() => {
@@ -81,12 +80,6 @@ const loopStatus = computed(() => {
 });
 
 const errorText = computed(() => storageError.value || player.error.value);
-
-const footerHint = computed(() =>
-  atLast.value
-    ? "当前条目会一直循环，点箭头回到第一句 · 锁屏/后台会暂停"
-    : "当前条目会一直循环，只有点箭头才切句 · 锁屏/后台会暂停",
-);
 
 watch(
   () => props.mode,
@@ -276,18 +269,15 @@ onBeforeUnmount(() => {
         :always-show-english="settings.alwaysShowEnglish"
         :always-show-chinese="settings.alwaysShowChinese"
         :playing="player.state.value === 'playing'"
+        :status="loopStatus"
       />
 
-      <div
-        class="loop-status"
+      <p
+        class="visually-hidden"
         aria-live="polite"
       >
-        <span
-          class="loop-dot"
-          :class="{ 'is-active': player.state.value === 'playing' }"
-        ></span>
-        <span>{{ loopStatus }}</span>
-      </div>
+        {{ loopStatus }}
+      </p>
 
       <p
         v-if="errorText"
@@ -306,7 +296,6 @@ onBeforeUnmount(() => {
         @toggle="togglePlay"
         @next="next"
       />
-      <p class="footer-hint">{{ footerHint }}</p>
     </footer>
   </div>
 </template>

@@ -10,6 +10,7 @@ const props = defineProps<{
   alwaysShowEnglish: boolean;
   alwaysShowChinese: boolean;
   playing: boolean;
+  status: string;
 }>();
 
 const revealed = ref(false);
@@ -70,51 +71,50 @@ function onKeydown(event: KeyboardEvent) {
       <span class="subtitle-hint">{{ hint }}</span>
     </div>
 
-    <div
-      v-if="!englishVisible && !chineseVisible"
-      class="subtitle-masked"
-    >
-      <p class="subtitle-masked-title">原文和中文已隐藏</p>
-      <p class="subtitle-masked-note">点一下卡片查看本句答案</p>
+    <div class="subtitle-card-scroll">
+      <div class="subtitle-card-content">
+        <div
+          v-if="!englishVisible && !chineseVisible"
+          class="subtitle-masked"
+        >
+          <p class="subtitle-masked-title">原文和中文已隐藏</p>
+          <p class="subtitle-masked-note">点一下卡片查看本句答案</p>
+        </div>
+
+        <p
+          v-if="englishVisible"
+          class="subtitle-english"
+          lang="en"
+        >
+          {{ item.english }}
+        </p>
+
+        <p
+          v-if="chineseVisible && item.chinese"
+          class="subtitle-chinese"
+          lang="zh-CN"
+        >
+          {{ item.chinese }}
+        </p>
+        <p
+          v-else-if="chineseVisible"
+          class="subtitle-chinese is-muted"
+          lang="zh-CN"
+        >
+          （无译文）
+        </p>
+      </div>
     </div>
-
-    <p
-      v-if="englishVisible"
-      class="subtitle-english"
-      lang="en"
-    >
-      {{ item.english }}
-    </p>
-
-    <p
-      v-if="chineseVisible && item.chinese"
-      class="subtitle-chinese"
-      lang="zh-CN"
-    >
-      {{ item.chinese }}
-    </p>
-    <p
-      v-else-if="chineseVisible"
-      class="subtitle-chinese is-muted"
-      lang="zh-CN"
-    >
-      （无译文）
-    </p>
 
     <div
       class="subtitle-status"
       aria-hidden="true"
     >
       <span
-        v-if="playing"
-        class="sound-wave"
-        ><i></i><i></i><i></i><i></i
+        class="loop-dot"
+        :class="{ 'is-active': playing }"
       ></span>
-      <span
-        v-else
-        class="sound-idle"
-        >点下方播放键开始循环</span
-      >
+      <span>{{ status }}</span>
     </div>
   </section>
   <section

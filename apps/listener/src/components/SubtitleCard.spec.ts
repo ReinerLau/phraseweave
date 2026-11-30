@@ -31,6 +31,7 @@ function mountCard(
     alwaysShowEnglish: boolean;
     alwaysShowChinese: boolean;
     playing: boolean;
+    status: string;
   }> = {},
 ) {
   return mount(SubtitleCard, {
@@ -39,6 +40,7 @@ function mountCard(
       alwaysShowEnglish: false,
       alwaysShowChinese: false,
       playing: false,
+      status: "准备开始",
       ...overrides,
     },
   });
@@ -155,5 +157,16 @@ describe("SubtitleCard", () => {
     const empty = mountCard({ item: undefined });
     expect(empty.text()).toContain("没有可朗读的内容");
     expect(empty.get(".subtitle-card").attributes("role")).toBeUndefined();
+  });
+
+  it("renders the loop status in the card footer", () => {
+    const idle = mountCard({ status: "准备开始" });
+    expect(idle.get(".subtitle-status").text()).toBe("准备开始");
+    expect(idle.get(".subtitle-status .loop-dot").classes()).not.toContain("is-active");
+    expect(idle.find(".sound-wave").exists()).toBe(false);
+
+    const playing = mountCard({ status: "第 2 遍", playing: true });
+    expect(playing.get(".subtitle-status").text()).toBe("第 2 遍");
+    expect(playing.get(".subtitle-status .loop-dot").classes()).toContain("is-active");
   });
 });
