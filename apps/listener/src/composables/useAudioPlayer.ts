@@ -28,6 +28,10 @@ export interface UseAudioPlayerOptions {
   onIndexChange?: (index: number) => void;
 }
 
+// One full read at normal speed: the pause follows the item's own duration.
+const MAX_PAUSE_MS = 30_000;
+const FALLBACK_PAUSE_MS = 1_500;
+
 export function useAudioPlayer(options: UseAudioPlayerOptions) {
   const audio: AudioLike = options.audioFactory?.() ?? (new Audio() as unknown as AudioLike);
   audio.preload = "auto";
@@ -164,10 +168,10 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     }
   }
 
-  function scheduleGap(intervalMs: number) {
+  function scheduleGap(pauseMs: number) {
     clearGap();
     state.value = "waiting";
-    const gap = Math.max(0, Math.round(intervalMs));
+    const gap = Math.max(0, Math.round(pauseMs));
     gapRemainingMs.value = gap;
     if (gap <= 0) {
       void startPlayback();
@@ -187,6 +191,12 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     }, 100);
   }
 
+  function nextGapMs() {
+    const seconds = Number.isFinite(duration.value) ? duration.value : 0;
+    if (seconds <= 0) return FALLBACK_PAUSE_MS;
+    return Math.min(MAX_PAUSE_MS, Math.round(seconds * 1000));
+  }
+
   function handleCycleEnd() {
     if (state.value !== "playing") return;
     audio.pause();
@@ -197,7 +207,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
       state.value = "waiting";
       return;
     }
-    scheduleGap(settings().intervalMs);
+    scheduleGap(nextGapMs());
   }
 
   function pause() {
@@ -292,15 +302,6 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     () => settings().rate,
     (rate) => {
       audio.playbackRate = rate;
-    },
-  );
-
-  watch(
-    () => settings().intervalMs,
-    (interval) => {
-      if (state.value === "waiting" && loopCount.value < (settings().maxLoops ?? Infinity)) {
-        scheduleGap(interval);
-      }
     },
   );
 

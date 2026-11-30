@@ -70,7 +70,7 @@ describe("useAudioPlayer", () => {
     scope.stop();
   });
 
-  it("plays, waits for the configured gap, and repeats the same item", async () => {
+  it("plays, waits for the fallback gap, and repeats the same item", async () => {
     await player.play();
     expect(player.state.value).toBe("playing");
     expect(audio.play).toHaveBeenCalledTimes(1);
@@ -87,6 +87,47 @@ describe("useAudioPlayer", () => {
     expect(player.state.value).toBe("playing");
     expect(audio.play).toHaveBeenCalledTimes(2);
     expect(player.currentIndex.value).toBe(0);
+  });
+
+  it("pauses for the sentence length regardless of playback rate", async () => {
+    audio.duration = 4;
+    audio.dispatch("loadedmetadata");
+    settings.rate = 0.25;
+
+    await player.play();
+    expect(audio.playbackRate).toBe(0.25);
+
+    audio.dispatch("ended");
+    expect(player.state.value).toBe("waiting");
+    expect(player.gapRemainingMs.value).toBe(4000);
+
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(player.state.value).toBe("playing");
+  });
+
+  it("caps the pause for abnormally long audio", async () => {
+    audio.duration = 60;
+    audio.dispatch("loadedmetadata");
+
+    await player.play();
+    audio.dispatch("ended");
+    expect(player.state.value).toBe("waiting");
+    expect(player.gapRemainingMs.value).toBe(30_000);
+  });
+
+  it("ignores timeupdate while playing", async () => {
+    audio.duration = 4;
+    audio.dispatch("loadedmetadata");
+
+    await player.play();
+    audio.currentTime = 4;
+    audio.dispatch("timeupdate");
+    expect(player.state.value).toBe("playing");
+    expect(player.loopCount.value).toBe(0);
+
+    audio.dispatch("ended");
+    expect(player.state.value).toBe("waiting");
+    expect(player.loopCount.value).toBe(1);
   });
 
   it("advances only when next is requested", async () => {
@@ -121,18 +162,11 @@ describe("useAudioPlayer", () => {
     expect(player.currentIndex.value).toBe(0);
   });
 
-  it("applies rate and interval changes live", async () => {
+  it("applies rate changes live", async () => {
     await player.play();
     settings.rate = 0.75;
     await nextTick();
     expect(audio.playbackRate).toBe(0.75);
-
-    audio.dispatch("ended");
-    settings.intervalMs = 4000;
-    await nextTick();
-    expect(player.gapRemainingMs.value).toBe(4000);
-    await vi.advanceTimersByTimeAsync(4000);
-    expect(player.state.value).toBe("playing");
   });
 
   it("pauses and flags leaving the page", async () => {

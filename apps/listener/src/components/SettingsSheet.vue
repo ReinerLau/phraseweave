@@ -26,10 +26,6 @@ function rate(value: number) {
   emit("update", { rate: value });
 }
 
-function interval(event: Event) {
-  emit("update", { intervalMs: Number((event.target as HTMLInputElement).value) * 1000 });
-}
-
 function defaultMode(mode: ContentMode) {
   emit("update", { defaultMode: mode });
 }
@@ -117,24 +113,6 @@ function loops(value: number | null) {
             <p class="setting-note">
               点一下即可切换，播放中立即生效；之前保存的速度会自动对齐到最近档位。
             </p>
-          </section>
-
-          <section class="setting-group">
-            <div class="setting-row">
-              <h3>循环间隔</h3>
-              <output>{{ (settings.intervalMs / 1000).toFixed(1) }}s</output>
-            </div>
-            <input
-              class="range"
-              type="range"
-              min="0"
-              max="10"
-              step="0.5"
-              :value="settings.intervalMs / 1000"
-              aria-label="每遍之间的停顿"
-              @input="interval"
-            />
-            <p class="setting-note">每一遍播放结束后的停顿；0 表示紧接着重播。</p>
           </section>
 
           <section class="setting-group">
@@ -246,7 +224,7 @@ function loops(value: number | null) {
             <h3>关于 iOS 后台</h3>
             <p class="setting-note">
               本应用为前台听读设计。锁屏或切到其他应用会暂停播放，回来后点“继续”；iOS
-              不保证网页在后台按间隔循环。
+              不保证网页在后台继续按停顿重播。
             </p>
           </section>
         </div>

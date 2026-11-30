@@ -1024,34 +1024,11 @@ h3 {
   font-weight: 700;
 }
 
-.setting-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.setting-row output {
-  color: var(--accent);
-  font-size: 0.9rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 .setting-note {
   margin: 8px 0 0;
   color: var(--faint);
   font-size: 0.76rem;
   line-height: 1.6;
-}
-
-.range {
-  width: 100%;
-  height: 30px;
-  margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
 }
 
 .setting-block {

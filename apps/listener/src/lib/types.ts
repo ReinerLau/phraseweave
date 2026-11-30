@@ -70,7 +70,6 @@ export interface ParsedStats {
 export interface Settings {
   defaultMode: ContentMode;
   rate: number;
-  intervalMs: number;
   maxLoops: number | null;
   alwaysShowEnglish: boolean;
   alwaysShowChinese: boolean;
@@ -92,7 +91,6 @@ export interface LessonProgress {
 export const DEFAULT_SETTINGS: Settings = {
   defaultMode: "sentence",
   rate: 1,
-  intervalMs: 1500,
   maxLoops: null,
   alwaysShowEnglish: false,
   alwaysShowChinese: false,

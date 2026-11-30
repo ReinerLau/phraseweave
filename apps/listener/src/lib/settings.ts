@@ -33,7 +33,6 @@ export function normalizeSettings(value: unknown): Settings {
   const source =
     typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
   const rate = Number(source.rate);
-  const intervalMs = Number(source.intervalMs);
   const maxLoopsRaw = source.maxLoops;
   const maxLoops =
     maxLoopsRaw === null || maxLoopsRaw === undefined
@@ -49,9 +48,9 @@ export function normalizeSettings(value: unknown): Settings {
     rate: Number.isFinite(rate)
       ? snapRate(clamp(rate, RATE_OPTIONS[0], RATE_OPTIONS[RATE_OPTIONS.length - 1]))
       : DEFAULT_SETTINGS.rate,
-    intervalMs: Number.isFinite(intervalMs)
-      ? Math.round(clamp(intervalMs, 0, 10_000) / 500) * 500
-      : DEFAULT_SETTINGS.intervalMs,
+    // The old `intervalMs` preference is intentionally dropped: the pause now
+    // follows the sentence length and has no user setting. Other preferences
+    // keep the same storage key.
     maxLoops,
     // The old `showChinese` preference is intentionally not migrated: subtitles
     // now default to hidden for blind listening, and the two persistent switches
