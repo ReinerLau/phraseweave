@@ -31,7 +31,7 @@ function defaultMode(mode: ContentMode) {
 }
 
 function toggle(
-  key: "alwaysShowEnglish" | "alwaysShowChinese" | "wakeLock" | "autoPlayNext",
+  key: "alwaysShowEnglish" | "alwaysShowChinese" | "showProgress" | "wakeLock" | "autoPlayNext",
   event: Event,
 ) {
   emit("update", { [key]: (event.target as HTMLInputElement).checked });
@@ -164,6 +164,21 @@ function loops(value: number | null) {
             <p class="setting-note">
               两项独立设置；临时查看会同时显示原文和中文，切句后自动收起，不会改动这里。
             </p>
+          </section>
+
+          <section class="setting-group">
+            <h3>界面显示</h3>
+            <label class="toggle-row">
+              <span>
+                <strong>显示顶部进度</strong>
+                <small>关闭后播放页顶部不显示模式、序号和进度条；播放进度仍会保存</small>
+              </span>
+              <input
+                type="checkbox"
+                :checked="settings.showProgress"
+                @change="toggle('showProgress', $event)"
+              />
+            </label>
           </section>
 
           <section class="setting-group">

@@ -3,9 +3,30 @@ import "fake-indexeddb/auto";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { Lesson } from "./lib/types";
 import App from "./App.vue";
-import { resetSettingsForTests } from "./lib/settings";
-import { resetStorageForTests } from "./lib/storage";
+import { resetSettingsForTests, SETTINGS_KEY } from "./lib/settings";
+import { putLessonWithAudio, resetStorageForTests } from "./lib/storage";
+
+const lesson: Lesson = {
+  format: "phraseweave-listener-pack-v1",
+  id: "demo",
+  title: "示例课程",
+  createdAt: new Date(0).toISOString(),
+  voice: { model: "kokoro", name: "af_heart", baseRate: 1 },
+  items: [
+    {
+      id: "demo-1",
+      kind: "sentence",
+      groupId: "demo",
+      english: "Hello.",
+      chinese: "你好。",
+      audio: "audio/0123456789abcdef.mp3",
+    },
+  ],
+  importedAt: 1,
+  totalBytes: 0,
+};
 
 beforeEach(async () => {
   window.location.hash = "#/";
@@ -36,5 +57,31 @@ describe("App", () => {
     expect(wrapper.text()).not.toContain("A-B");
     expect(wrapper.text()).toContain("常驻显示原文");
     expect(wrapper.text()).toContain("常驻显示中文");
+    expect(wrapper.text()).toContain("显示顶部进度");
+  });
+
+  it("hides the top progress from settings and remembers the opt-out", async () => {
+    await putLessonWithAudio(lesson, new Map());
+    window.location.hash = "#/lesson/demo";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+    expect(wrapper.find(".player-progress").exists()).toBe(true);
+
+    await wrapper.get('button[aria-label="设置"]').trigger("click");
+    const row = wrapper
+      .findAll("label.toggle-row")
+      .find((label) => label.text().includes("显示顶部进度"));
+    expect(row).toBeDefined();
+    const input = row!.get('input[type="checkbox"]');
+    expect((input.element as HTMLInputElement).checked).toBe(true);
+
+    await input.setValue(false);
+
+    expect(wrapper.find(".player-progress").exists()).toBe(false);
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toMatchObject({
+      showProgress: false,
+    });
   });
 });

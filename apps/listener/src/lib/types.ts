@@ -73,6 +73,7 @@ export interface Settings {
   maxLoops: number | null;
   alwaysShowEnglish: boolean;
   alwaysShowChinese: boolean;
+  showProgress: boolean;
   wakeLock: boolean;
   autoPlayNext: boolean;
 }
@@ -94,6 +95,7 @@ export const DEFAULT_SETTINGS: Settings = {
   maxLoops: null,
   alwaysShowEnglish: false,
   alwaysShowChinese: false,
+  showProgress: true,
   wakeLock: true,
   autoPlayNext: true,
 };

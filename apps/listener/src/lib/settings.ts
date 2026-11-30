@@ -63,6 +63,10 @@ export function normalizeSettings(value: unknown): Settings {
       typeof source.alwaysShowChinese === "boolean"
         ? source.alwaysShowChinese
         : DEFAULT_SETTINGS.alwaysShowChinese,
+    showProgress:
+      typeof source.showProgress === "boolean"
+        ? source.showProgress
+        : DEFAULT_SETTINGS.showProgress,
     wakeLock: typeof source.wakeLock === "boolean" ? source.wakeLock : DEFAULT_SETTINGS.wakeLock,
     autoPlayNext:
       typeof source.autoPlayNext === "boolean"

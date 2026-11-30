@@ -271,7 +271,10 @@ onBeforeUnmount(() => {
     </header>
 
     <main class="player-main">
-      <div class="player-progress">
+      <div
+        v-if="settings.showProgress"
+        class="player-progress"
+      >
         <div class="progress-copy">
           <span>{{ mode === "sentence" ? "完整句" : "全部分句" }}</span>
           <span>{{ displayIndex }} / {{ total }}</span>

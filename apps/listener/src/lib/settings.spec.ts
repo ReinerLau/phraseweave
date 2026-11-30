@@ -21,6 +21,7 @@ describe("settings", () => {
       maxLoops: 7,
       alwaysShowEnglish: true,
       alwaysShowChinese: false,
+      showProgress: false,
       wakeLock: "yes",
       autoPlayNext: false,
     });
@@ -30,6 +31,7 @@ describe("settings", () => {
     expect(settings.maxLoops).toBeNull();
     expect(settings.alwaysShowEnglish).toBe(true);
     expect(settings.alwaysShowChinese).toBe(false);
+    expect(settings.showProgress).toBe(false);
     expect(settings.wakeLock).toBe(true);
     expect(settings.autoPlayNext).toBe(false);
   });
@@ -52,6 +54,12 @@ describe("settings", () => {
     });
   });
 
+  it("shows the top progress by default and preserves an opt-out", () => {
+    expect(normalizeSettings({}).showProgress).toBe(true);
+    expect(normalizeSettings({ showProgress: false }).showProgress).toBe(false);
+    expect(normalizeSettings({ showProgress: "no" }).showProgress).toBe(true);
+  });
+
   it("snaps persisted speeds to the nearest preset", () => {
     expect(normalizeSettings({ rate: 0.65 }).rate).toBe(0.75);
     expect(normalizeSettings({ rate: 0.9 }).rate).toBe(1);
@@ -72,15 +80,18 @@ describe("settings", () => {
       rate: 0.75,
       alwaysShowEnglish: true,
       alwaysShowChinese: false,
+      showProgress: false,
     });
 
     expect(settings.rate).toBe(0.75);
     expect(settings.alwaysShowEnglish).toBe(true);
     expect(settings.alwaysShowChinese).toBe(false);
+    expect(settings.showProgress).toBe(false);
     expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toMatchObject({
       rate: 0.75,
       alwaysShowEnglish: true,
       alwaysShowChinese: false,
+      showProgress: false,
     });
   });
 
