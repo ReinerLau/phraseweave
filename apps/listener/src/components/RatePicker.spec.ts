@@ -7,14 +7,8 @@ describe("RatePicker", () => {
   it("renders the presets and marks the current one", () => {
     const wrapper = mount(RatePicker, { props: { modelValue: 1 } });
     const buttons = wrapper.findAll("button");
-    expect(buttons.map((button) => button.text())).toEqual([
-      "0.5x",
-      "0.75x",
-      "1x",
-      "1.25x",
-      "1.5x",
-    ]);
-    expect(buttons[2]?.attributes("aria-pressed")).toBe("true");
+    expect(buttons.map((button) => button.text())).toEqual(["0.25x", "0.5x", "0.75x", "1x"]);
+    expect(buttons[3]?.attributes("aria-pressed")).toBe("true");
     expect(buttons.filter((button) => button.attributes("aria-pressed") === "true")).toHaveLength(
       1,
     );
@@ -22,8 +16,8 @@ describe("RatePicker", () => {
 
   it("emits the clicked preset", async () => {
     const wrapper = mount(RatePicker, { props: { modelValue: 1 } });
-    await wrapper.findAll("button")[3]?.trigger("click");
-    expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([1.25]);
+    await wrapper.findAll("button")[0]?.trigger("click");
+    expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([0.25]);
   });
 
   it("fills the width only when asked", () => {

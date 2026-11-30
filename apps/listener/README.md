@@ -35,7 +35,7 @@ ln -s "$PWD/skills/julebu-listener" ~/.codex/skills/julebu-listener
 - **全部分句**：按 julebu 原顺序循环片段，最后循环该句完整句；每个片段和完整句都能单独循环、单独确认。
 - 当前条目按“循环间隔”一直重复，或达到“每项最多循环”后停下等待确认；**不会自动切句**。
 - 点击字幕卡可显示/隐藏中文；点击“设 A / 设 B”可把循环限制在当前句的任意区间。
-- 设置包括：默认模式、0.5x–1.5x 速度、0–10s 间隔、最多循环次数、中文显示、Wake Lock、确认后自动播放下一句。
+- 设置包括：默认模式、0.25x–1x 速度、0–10s 间隔、最多循环次数、中文显示、Wake Lock、确认后自动播放下一句。
 - 进度按课程和模式分别保存在 `localStorage`；替换同 id 课程时会尽量保留并夹取到有效范围。
 
 ## 生成课程包
@@ -92,7 +92,7 @@ pnpm listener:generate -- --input outputs/foo.md --title "标题" --slug foo
 - iOS 会挂起后台网页的 JavaScript；锁屏/切到其他应用后，`setTimeout`、`ended`、间隔循环和“等待确认”都不能可靠运行。
 - 本应用在 `visibilitychange` 变为 hidden 时主动暂停并保存进度，回到前台显示“继续”，绝不静默跳到下一句。
 - 播放时会请求 Wake Lock，尽量保持屏幕常亮；如果系统拒绝，可在 iPhone 设置里延长自动锁屏时间。
-- `0.5x–1.5x` 的保持音高依赖 `preservesPitch`（iOS 17.2+）；旧系统可能变调。
+- `0.25x–1x` 的保持音高依赖 `preservesPitch`（iOS 17.2+）；旧系统可能变调。
 - 应用使用 `navigator.audioSession.type = "playback"`（支持时）改善音频路由，但不承诺后台播放。
 
 ## 开发

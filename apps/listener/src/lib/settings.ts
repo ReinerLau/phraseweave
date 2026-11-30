@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS, isContentMode } from "./types";
 export const SETTINGS_KEY = "phraseweave-listener-settings-v1";
 
 /** Clickable reading-speed presets; also the persisted values. */
-export const RATE_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5] as const;
+export const RATE_OPTIONS = [0.25, 0.5, 0.75, 1] as const;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));

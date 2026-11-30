@@ -26,7 +26,7 @@ describe("settings", () => {
     });
 
     expect(settings.defaultMode).toBe("all");
-    expect(settings.rate).toBe(1.5);
+    expect(settings.rate).toBe(1);
     expect(settings.intervalMs).toBe(1000);
     expect(settings.maxLoops).toBeNull();
     expect(settings.showChinese).toBe(false);
@@ -39,6 +39,13 @@ describe("settings", () => {
     expect(normalizeSettings({ rate: 0.9 }).rate).toBe(1);
     expect(normalizeSettings({ rate: 0.875 }).rate).toBe(0.75);
     expect(normalizeSettings({ rate: 0.51 }).rate).toBe(0.5);
+    expect(normalizeSettings({ rate: 0.25 }).rate).toBe(0.25);
+    expect(normalizeSettings({ rate: 0.1 }).rate).toBe(0.25);
+  });
+
+  it("migrates removed fast presets to the fastest remaining preset", () => {
+    expect(normalizeSettings({ rate: 1.25 }).rate).toBe(1);
+    expect(normalizeSettings({ rate: 1.5 }).rate).toBe(1);
   });
 
   it("updates and persists the singleton settings", () => {
