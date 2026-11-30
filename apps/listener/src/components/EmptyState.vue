@@ -22,7 +22,7 @@ const emit = defineEmits<{ import: [] }>();
       原文、译文和音频都只保存在本机。
     </p>
     <ol class="empty-steps">
-      <li><span>1</span> 用 <code>julebu-listener</code> 生成课程包</li>
+      <li><span>1</span> 用 <code>sentence-loop</code> 生成课程包</li>
       <li><span>2</span> AirDrop / iCloud 传到 iPhone</li>
       <li><span>3</span> 从“文件”导入并开始循环</li>
     </ol>

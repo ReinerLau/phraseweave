@@ -59,7 +59,7 @@ const emit = defineEmits<{
 
     <main class="catalog-main">
       <section class="catalog-intro">
-        <p class="eyebrow">julebu · Kokoro</p>
+        <p class="eyebrow">拆句 · Kokoro</p>
         <h1>一句一句，<br /><em>听进脑子里。</em></h1>
         <p class="catalog-lead">
           完整句或全部分句，单句循环到你说“下一句”。速度可调，每遍之间自动留出跟读时间；

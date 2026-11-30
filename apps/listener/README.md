@@ -1,19 +1,19 @@
 # 单句循环
 
-一个只做一件事的静态 PWA：把 julebu 生成的**完整句和全部分句**做成单句循环朗读，直到你点“下一句”才切换；最后一句之后回到第一句，没有完成态。播放页默认隐藏原文和中文，先盲听；点一下卡片同时查看本句答案，切句后自动收起；也可在设置里分别常驻显示。朗读内容与速度都只在设置弹窗里调整，每遍之间会自动留出跟读时间。
+一个只做一件事的静态 PWA：把拆句 Markdown 里的**完整句和全部分句**做成单句循环朗读，直到你点“下一句”才切换；最后一句之后回到第一句，没有完成态。播放页默认隐藏原文和中文，先盲听；点一下卡片同时查看本句答案，切句后自动收起；也可在设置里分别常驻显示。朗读内容与速度都只在设置弹窗里调整，每遍之间会自动留出跟读时间。
 
 - **两种模式**：`完整句`（默认）和 `全部分句`（片段 + 该句完整句）。两种模式各自保存进度。
-- **稳定音色**：julebu 出稿后在电脑上用 Kokoro `af_heart` 预生成音频，手机只播放本地文件。
+- **稳定音色**：Markdown 出稿后在电脑上用 Kokoro `af_heart` 预生成音频，手机只播放本地文件。
 - **零运行服务**：没有账号、数据库、API 或后台 TTS；GitHub Pages 只托管空应用壳。
 - **内容不公开**：课程原文、译文、音频和进度只保存在当前设备的浏览器里。需要把课程包传到手机后本地导入。
 - **前台听读**：播放时用 Wake Lock 保持屏幕常亮；锁屏/切后台会暂停，回来后点“继续”。详见下方限制。
 
 ## 用户流程
 
-1. 在 Codex 中调用包装 Skill `julebu-listener`，或手动执行两步：
+1. 在 Codex 中调用 `sentence-loop` Skill，或手动执行两步：
 
    ```sh
-   # 先用 julebu 生成 Markdown，例如 outputs/foo.md
+   # 使用 Skill 整理好的拆句 Markdown，例如 outputs/foo.md
    pnpm listener:generate -- --input outputs/foo.md --title "课程标题" --slug foo
    ```
 
@@ -21,18 +21,18 @@
 3. 在 Safari 打开本站，点“添加到主屏幕”。
 4. 打开应用，点“导入课程包”，选择 zip。课程和音频写入本机 IndexedDB，之后可离线播放。
 
-`julebu` 仍然只输出 Markdown；`julebu-listener` 是仓库里的包装 Skill，负责在 julebu 之后调用生成器。首次使用时把它链接到 Codex：
+`sentence-loop` 是仓库里的 Skill：先把英文材料整理成双语拆句 Markdown，再调用生成器打包。首次使用时把它链接到 Codex：
 
 ```sh
-ln -s "$PWD/skills/julebu-listener" ~/.codex/skills/julebu-listener
+ln -s "$PWD/skills/sentence-loop" ~/.codex/skills/sentence-loop
 ```
 
-新开 Codex 会话后即可调用；`julebu` 本体保持原安装。
+新开 Codex 会话后即可调用；Skill 自己完成整理，不需要另外安装其他拆句 Skill。
 
 ## 播放
 
 - **完整句**：每个原句只循环完整句。
-- **全部分句**：按 julebu 原顺序循环片段，最后循环该句完整句；每个片段和完整句都能单独循环、单独确认。
+- **全部分句**：按 Markdown 中的原顺序循环片段，最后循环该句完整句；每个片段和完整句都能单独循环、单独确认。
 - 当前条目每遍结束后自动停约本句长度的时间（与播放速度无关），留出跟读一遍的余量，再重播；达到“每项最多循环”则停下等待确认；**不会自动切句**。
 - 最后一条之后点“下一句”回到第一条，按原节奏继续；两个模式都是循环的，没有结束页。
 - 字幕默认隐藏原文和中文，先盲听；点一下卡片会同时显示本句原文和中文，不支持再次点击收起，切句后自动收起。设置里可分别开启“常驻显示原文”和“常驻显示中文”，开启后对应内容持续显示。
@@ -56,7 +56,7 @@ pnpm listener:generate -- --input outputs/foo.md --title "标题" --slug foo
 
 | 参数        | 说明                                          |
 | ----------- | --------------------------------------------- |
-| `--input`   | julebu Markdown，相对仓库根目录或绝对路径     |
+| `--input`   | 拆句 Markdown，相对仓库根目录或绝对路径       |
 | `--title`   | 课程标题，默认取文件名                        |
 | `--slug`    | 课程 id，默认从文件名生成；只允许 `[a-z0-9-]` |
 | `--out`     | 输出目录，默认 `outputs/listener/`            |
@@ -110,7 +110,7 @@ pnpm -F @phraseweave/listener build
 
 ```text
 apps/listener/
-  src/lib/julebu.ts       完整句 + 片段解析器（生成器共用）
+  src/lib/julebu.ts       拆句 Markdown 的完整句 + 片段解析器（生成器共用）
   src/lib/pack.ts         课程包校验
   src/lib/storage.ts      IndexedDB
   src/lib/settings.ts     设置

@@ -12,6 +12,7 @@ import {
 } from "./julebu";
 
 const fixture = readFileSync("tests/fixtures/julebu-basic.md", "utf8");
+const quotedFixture = readFileSync("tests/fixtures/julebu-quoted.md", "utf8");
 
 describe("julebu parser", () => {
   it("keeps every fragment in julebu order and marks the full sentence", () => {
@@ -97,5 +98,30 @@ describe("julebu parser", () => {
   it("builds items from pre-parsed groups", () => {
     const parsed = parseJulebuMarkdown(fixture);
     expect(buildItems(parsed.groups)).toHaveLength(parsed.items.length);
+  });
+});
+
+describe("julebu parser with retained quotes", () => {
+  it("keeps quotes on segments and still groups them with the sentence", () => {
+    const parsed = parseJulebuMarkdown(quotedFixture);
+    expect(parsed.groups.map((group) => group.segments.map((segment) => segment.english))).toEqual([
+      ["She said", '"Hello, Daniel."'],
+      ["He asked", '"Are you ready?"'],
+      ['"Hi," he said', '"how are you?"'],
+      ['We use "and"', "for example", "to add more information."],
+      [],
+    ]);
+    expect(parsed.groups[0]?.sentence.english).toBe('She said, "Hello, Daniel."');
+    expect(parsed.groups[3]?.sentence.english).toBe(
+      'We use "and", for example, to add more information.',
+    );
+    expect(parsed.items).toHaveLength(14);
+  });
+
+  it("keeps a quoted word in the sentence when there is no split boundary", () => {
+    const parsed = parseJulebuMarkdown(quotedFixture);
+    const last = parsed.groups[parsed.groups.length - 1];
+    expect(last?.segments).toHaveLength(0);
+    expect(last?.sentence.english).toBe('We use "and" to add more information.');
   });
 });

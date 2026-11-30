@@ -14,7 +14,7 @@ export default defineConfig({
       manifest: {
         name: "单句循环",
         short_name: "单句循环",
-        description: "julebu 双语课程的完整句与分句循环听读",
+        description: "拆句双语课程的完整句与分句循环听读",
         lang: "zh-CN",
         start_url: "./",
         scope: "./",

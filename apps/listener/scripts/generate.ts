@@ -23,10 +23,10 @@ interface WorkingItem extends Omit<LessonItem, "audio"> {
 
 function usage() {
   console.log(`用法:
-  pnpm listener:generate -- --input <julebu.md> [选项]
+  pnpm listener:generate -- --input <lesson.md> [选项]
 
 选项:
-  --input <path>    julebu 生成的 Markdown（相对仓库根目录或绝对路径）
+  --input <path>    拆句 Markdown（相对仓库根目录或绝对路径）
   --title <text>    课程标题，默认取文件名
   --slug <id>       课程 id，默认从文件名生成；只允许 [a-z0-9-]
   --out <dir>       输出目录，默认 outputs/listener

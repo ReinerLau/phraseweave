@@ -36,8 +36,8 @@ const emit = defineEmits<{ close: [] }>();
           <section class="help-section">
             <h3>课程内容从哪里来</h3>
             <p>
-              应用本身不包含课程。在电脑上用包装 Skill
-              <code>julebu-listener</code> 处理材料，它会先调用 julebu 生成双语 Markdown，再合成
+              应用本身不包含课程。在电脑上用
+              <code>sentence-loop</code> Skill 处理材料，它会先整理出双语拆句 Markdown，再合成
               Kokoro 音频并打出 <code>.listener.zip</code>。
             </p>
             <pre class="command-block">
@@ -70,7 +70,7 @@ pnpm listener:generate -- --input outputs/foo.md --title "课程标题" --slug f
             <h3>完整句和全部分句</h3>
             <p>
               <strong>完整句</strong>只循环每个原句；<strong>全部分句</strong>
-              按 julebu
+              按 Markdown
               顺序先循环片段，再循环该句完整句。两种模式各自保存进度。内容模式在设置弹窗里切换，播放中切换会先暂停并跳到该模式上次的位置。
             </p>
           </section>

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Single-sentence looping player for julebu bilingual lessons",
+  "description": "Single-sentence looping player for bilingual split lessons",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
