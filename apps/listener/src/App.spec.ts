@@ -54,8 +54,9 @@ describe("App", () => {
     const settingsButton = wrapper.get('button[aria-label="设置"]');
     await settingsButton.trigger("click");
     expect(wrapper.text()).toContain("播放偏好");
-    expect(wrapper.text()).toContain("朗读内容");
+    expect(wrapper.text()).toContain("朗读模式");
     expect(wrapper.text()).toContain("朗读速度");
+    expect(wrapper.text()).toContain("循环次数");
     expect(wrapper.text()).not.toContain("循环间隔");
     expect(wrapper.text()).not.toContain("A-B");
     expect(wrapper.text()).toContain("常驻显示原文");

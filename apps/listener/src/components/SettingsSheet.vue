@@ -78,30 +78,32 @@ function loops(value: number | null) {
 
         <div class="sheet-body">
           <section class="setting-group">
-            <h3>朗读内容</h3>
-            <div
-              class="pill-group"
-              role="group"
-              aria-label="朗读内容"
-            >
-              <button
-                type="button"
-                class="pill"
-                :class="{ 'is-active': contentMode === 'sentence' }"
-                :aria-pressed="contentMode === 'sentence'"
-                @click="selectMode('sentence')"
+            <h3>朗读模式</h3>
+            <div class="setting-block">
+              <div
+                class="pill-group"
+                role="group"
+                aria-label="朗读模式"
               >
-                完整句
-              </button>
-              <button
-                type="button"
-                class="pill"
-                :class="{ 'is-active': contentMode === 'all' }"
-                :aria-pressed="contentMode === 'all'"
-                @click="selectMode('all')"
-              >
-                全部分句
-              </button>
+                <button
+                  type="button"
+                  class="pill"
+                  :class="{ 'is-active': contentMode === 'sentence' }"
+                  :aria-pressed="contentMode === 'sentence'"
+                  @click="selectMode('sentence')"
+                >
+                  完整句
+                </button>
+                <button
+                  type="button"
+                  class="pill"
+                  :class="{ 'is-active': contentMode === 'all' }"
+                  :aria-pressed="contentMode === 'all'"
+                  @click="selectMode('all')"
+                >
+                  全部分句
+                </button>
+              </div>
             </div>
             <p class="setting-note">
               播放中切换会立即生效；打开过的课程会沿用上次的模式，新课程使用这里的选择。
@@ -122,23 +124,25 @@ function loops(value: number | null) {
           </section>
 
           <section class="setting-group">
-            <h3>每项最多循环</h3>
-            <div
-              class="pill-group"
-              role="group"
-              aria-label="每项最多循环"
-            >
-              <button
-                v-for="option in loopOptions"
-                :key="option.label"
-                type="button"
-                class="pill"
-                :class="{ 'is-active': settings.maxLoops === option.value }"
-                :aria-pressed="settings.maxLoops === option.value"
-                @click="loops(option.value)"
+            <h3>循环次数</h3>
+            <div class="setting-block">
+              <div
+                class="pill-group"
+                role="group"
+                aria-label="循环次数"
               >
-                {{ option.label }}
-              </button>
+                <button
+                  v-for="option in loopOptions"
+                  :key="option.label"
+                  type="button"
+                  class="pill"
+                  :class="{ 'is-active': settings.maxLoops === option.value }"
+                  :aria-pressed="settings.maxLoops === option.value"
+                  @click="loops(option.value)"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
             </div>
             <p class="setting-note">达到上限只会停下等待确认，不会自动切到下一句。</p>
           </section>
