@@ -11,7 +11,7 @@ description: 把英文材料整理成按标点拆分的双语 Markdown（引号�
 
 ## 前置
 
-- 当前机器上有 PhraseWeave 仓库、`pnpm` 和可用的 Kokoro 运行环境（生成器会复用仓库内的 uv 环境和模型缓存）。
+- 当前机器上有 PhraseWeave 仓库、`pnpm`、`PATH` 中的 `uv`（例如 `brew install uv`）和可用的 Kokoro 运行环境（生成器会复用仓库内的 uv 环境和模型缓存）。
 - 用户接受“电脑预生成 → AirDrop/iCloud → 手机本地导入”的流程。
 
 ## 执行步骤

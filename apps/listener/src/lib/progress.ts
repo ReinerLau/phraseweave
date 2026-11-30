@@ -1,4 +1,5 @@
 import type { ContentMode, LessonProgress, ModeProgress } from "./types";
+
 import { isContentMode } from "./types";
 
 const PROGRESS_PREFIX = "phraseweave-listener-progress-v1";

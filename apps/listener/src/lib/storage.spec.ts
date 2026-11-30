@@ -1,8 +1,9 @@
 import "fake-indexeddb/auto";
 
+import type { PackLesson } from "./types";
+
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import type { PackLesson } from "./types";
 import { toStoredLesson } from "./pack";
 import {
   clearStorage,

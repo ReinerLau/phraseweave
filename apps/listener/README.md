@@ -42,7 +42,7 @@ ln -s "$PWD/skills/listener" ~/.codex/skills/listener
 
 ## 生成课程包
 
-要求 macOS + 仓库内的 Kokoro 运行环境。生成器复用 [apps/cli/runtime/python/tts.py](../cli/runtime/python/tts.py) 的 `KokoroRuntime`，不会启动旧应用的页面服务。
+要求 macOS + 仓库内的 Kokoro 运行环境（首次合成会自动创建 uv 虚拟环境并下载模型）。生成器复用 [apps/listener/tts/tts.py](tts/tts.py) 的 `KokoroRuntime`；`uv` 需在 `PATH` 中（例如 `brew install uv`），仓库不再内置 uv 二进制。
 
 ```sh
 # 只看统计和条目，不合成音频
@@ -119,15 +119,16 @@ apps/listener/
   src/components/         课程列表、播放页、字幕卡、设置、帮助
   scripts/generate.ts     TS 生成器
   scripts/synthesize.py   Kokoro 合成
+  tts/                    生成器使用的 Kokoro Python 工程（tts.py、tts_worker.py、pyproject.toml、uv.lock）
   tests/fixtures/         合成测试数据（不含用户内容）
 ```
 
 ## 部署
 
 - GitHub Pages 只发布 `apps/listener/dist`。
-- 工作流：`.github/workflows/listener-pages.yml`，从 `dev` 分支触发；它只发布听读 PWA 的应用壳，不参与 npm 包或桌面端发布。
+- 工作流：`.github/workflows/listener-pages.yml`，从 `dev` 分支触发；它是仓库唯一的发布工作流。
 - 构建时 `LISTENER_BASE_PATH=/<repo>/`（本仓库为 `/phraseweave/`）。
 - 一次性设置：仓库 Settings → Pages → Source 选择 **GitHub Actions**。
 - 课程包不需要重新部署；它只在电脑和手机之间传输。
 
-`outputs/listener/` 和 `*.listener.zip` 已在 `.gitignore` 中，课程内容不会误提交。
+`outputs/` 和 `*.listener.zip` 已在 `.gitignore` 中，课程内容不会误提交。

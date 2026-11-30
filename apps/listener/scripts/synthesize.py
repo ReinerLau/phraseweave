@@ -14,8 +14,7 @@ import time
 import traceback
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-PYTHON_DIR = REPO_ROOT / "apps/cli/runtime/python"
+PYTHON_DIR = Path(__file__).resolve().parents[1] / "tts"
 
 MAX_WAIT_SECONDS = 600
 SETUP_POLL_SECONDS = 0.2

@@ -1,9 +1,10 @@
 import "fake-indexeddb/auto";
 
+import type { Lesson } from "./lib/types";
+
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Lesson } from "./lib/types";
 import App from "./App.vue";
 import { loadLastMode } from "./lib/progress";
 import { resetSettingsForTests, SETTINGS_KEY } from "./lib/settings";

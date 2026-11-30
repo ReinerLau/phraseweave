@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import type { ContentMode, Lesson } from "../lib/types";
+
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-import type { ContentMode, Lesson } from "../lib/types";
 import { useAudioPlayer } from "../composables/useAudioPlayer";
 import { useMediaSession } from "../composables/useMediaSession";
 import { useWakeLock } from "../composables/useWakeLock";

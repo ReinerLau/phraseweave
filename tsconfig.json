@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "baseUrl": ".",
     "forceConsistentCasingInFileNames": true,
     "esModuleInterop": false,
     "allowSyntheticDefaultImports": true,
@@ -13,18 +12,7 @@
     "noEmit": true,
     "noUnusedLocals": true,
     "resolveJsonModule": true,
-    "types": ["node"],
-    "paths": {
-      "@shared/*": ["libs/shared/src/*"]
-    }
+    "types": ["node"]
   },
-  "exclude": [
-    "**/dist/**",
-    "**/.nuxt/**",
-    "**/nuxt.d.ts",
-    "**/examples/**",
-    "**/docs/**",
-    "**/playground/**",
-    "**/test/**"
-  ]
+  "exclude": ["**/dist/**", "**/node_modules/**"]
 }

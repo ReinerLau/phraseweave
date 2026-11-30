@@ -1,7 +1,8 @@
+import type { LessonItem } from "../lib/types";
+
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 
-import type { LessonItem } from "../lib/types";
 import SubtitleCard from "./SubtitleCard.vue";
 
 const item: LessonItem = {

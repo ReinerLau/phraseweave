@@ -1,7 +1,8 @@
-import { ref, shallowRef } from "vue";
-
 import type { PackFileLike } from "../lib/packFile";
 import type { Lesson, PackLesson } from "../lib/types";
+
+import { ref, shallowRef } from "vue";
+
 import { toStoredLesson } from "../lib/pack";
 import { readPackFile } from "../lib/packFile";
 import { putLessonWithAudio } from "../lib/storage";

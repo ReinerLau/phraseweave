@@ -1,6 +1,7 @@
+import type { LessonItem } from "../lib/types";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { LessonItem } from "../lib/types";
 import { useMediaSession } from "./useMediaSession";
 
 const item: LessonItem = {

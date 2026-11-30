@@ -1,6 +1,6 @@
-import { computed, onScopeDispose, ref, watch } from "vue";
-
 import type { LessonItem, Settings } from "../lib/types";
+
+import { computed, onScopeDispose, ref, watch } from "vue";
 
 export type PlaybackState = "idle" | "playing" | "waiting" | "paused" | "error";
 

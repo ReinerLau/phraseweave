@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ContentMode, Settings } from "../lib/types";
+
 import RatePicker from "./RatePicker.vue";
 
 const props = defineProps<{

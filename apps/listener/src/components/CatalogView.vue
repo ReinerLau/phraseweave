@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Lesson } from "../lib/types";
+
 import EmptyState from "./EmptyState.vue";
 import Icon from "./Icon.vue";
 import LessonCard from "./LessonCard.vue";

@@ -1,8 +1,9 @@
+import type { LessonItem, Settings } from "../lib/types";
+import type { AudioLike } from "./useAudioPlayer";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, reactive } from "vue";
 
-import type { LessonItem, Settings } from "../lib/types";
-import type { AudioLike } from "./useAudioPlayer";
 import { DEFAULT_SETTINGS } from "../lib/types";
 import { useAudioPlayer } from "./useAudioPlayer";
 

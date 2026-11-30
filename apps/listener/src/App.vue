@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import type { ContentMode, Lesson, Settings } from "./lib/types";
+
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-import type { ContentMode, Lesson, Settings } from "./lib/types";
 import CatalogView from "./components/CatalogView.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
 import HelpSheet from "./components/HelpSheet.vue";

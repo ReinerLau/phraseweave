@@ -1,6 +1,7 @@
+import type { PackLesson } from "./types";
+
 import { describe, expect, it } from "vitest";
 
-import type { PackLesson } from "./types";
 import { itemsForMode, toStoredLesson, validatePackLesson } from "./pack";
 
 function validPack(): PackLesson {

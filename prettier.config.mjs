@@ -1,27 +1,14 @@
 // @ts-check
 
-/** @typedef { import("@ianvs/prettier-plugin-sort-imports").PluginConfig } SortImportsConfig */
 /** @typedef { import("prettier").Config } PrettierConfig */
-/** @typedef { import("prettier-plugin-tailwindcss").PluginOptions } TailwindConfig */
+/** @typedef { import("@ianvs/prettier-plugin-sort-imports").PluginConfig } SortImportsConfig */
 
-/** @type { PrettierConfig | SortImportsConfig | TailwindConfig } */
+/** @type { PrettierConfig | SortImportsConfig } */
 export default {
   printWidth: 100,
   singleAttributePerLine: true,
-  plugins: ["@ianvs/prettier-plugin-sort-imports", "prettier-plugin-tailwindcss"],
-  tailwindConfig: "./apps/client/tailwind.config.js",
+  plugins: ["@ianvs/prettier-plugin-sort-imports"],
   importOrderParserPlugins: ["typescript", "jsx", "decorators-legacy"],
   importOrderTypeScriptVersion: "5.0.0",
-  importOrder: [
-    "<TYPES>",
-    "",
-    "<THIRD_PARTY_MODULES>",
-    "",
-    "<TYPES>^@phraseweave",
-    "^@phraseweave/(.*)$",
-    "<TYPES>^[.|..|~]",
-    "^~/",
-    "^[../]",
-    "^[./]",
-  ],
+  importOrder: ["<TYPES>", "", "<THIRD_PARTY_MODULES>", "", "^[.]"],
 };

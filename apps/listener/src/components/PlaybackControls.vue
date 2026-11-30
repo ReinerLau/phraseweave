@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import type { PlaybackState } from "../composables/useAudioPlayer";
+
 import { computed } from "vue";
 
-import type { PlaybackState } from "../composables/useAudioPlayer";
 import Icon from "./Icon.vue";
 
 const props = defineProps<{

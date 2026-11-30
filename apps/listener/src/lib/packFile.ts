@@ -1,6 +1,7 @@
+import type { PackLesson } from "./types";
+
 import { unzip } from "fflate";
 
-import type { PackLesson } from "./types";
 import { validatePackLesson } from "./pack";
 
 const MAX_ZIP_BYTES = 150 * 1024 * 1024;

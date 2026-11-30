@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import type { Lesson } from "../lib/types";
+
 import { computed } from "vue";
 
-import type { Lesson } from "../lib/types";
 import { formatBytes, formatDate } from "../lib/format";
 import { itemsForMode } from "../lib/pack";
 import { clampProgress, loadProgress } from "../lib/progress";

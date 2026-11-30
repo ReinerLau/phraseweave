@@ -1,15 +1,14 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import type { LessonItem, PackLesson } from "../src/lib/types";
 
 import { strToU8, zipSync } from "fflate";
 
-import type { LessonItem, PackLesson } from "../src/lib/types";
 import { limitParsedGroups, parsedStats, parseJulebuMarkdown } from "../src/lib/julebu";
 import { validatePackLesson } from "../src/lib/pack";
 import { PACK_FORMAT } from "../src/lib/types";
@@ -88,9 +87,8 @@ async function runSynthesizer(
   audioDir: string,
   force: boolean,
 ): Promise<void> {
-  const pythonProject = path.join(REPO_ROOT, "apps/cli/runtime/python");
-  const localUv = path.join(REPO_ROOT, "apps/cli/runtime/bin/uv");
-  const uv = existsSync(localUv) ? localUv : "uv";
+  const pythonProject = path.join(REPO_ROOT, "apps/listener/tts");
+  const uv = "uv";
   const lock = await fs.readFile(path.join(pythonProject, "uv.lock"));
   const lockHash = createHash("sha256").update(lock).digest("hex").slice(0, 16);
   const venv = path.join(os.homedir(), ".cache/phraseweave/lexical-chunks", `venv-${lockHash}`);
@@ -145,7 +143,9 @@ async function runSynthesizer(
         }
       }
     });
-    child.on("error", (error) => reject(new Error(`无法启动 Python 合成器：${error.message}`)));
+    child.on("error", (error) =>
+      reject(new Error(`无法启动 Python 合成器：${error.message}。请先在 PATH 中安装 uv。`)),
+    );
     child.on("close", (code) => {
       if (code === 0) resolve();
       else reject(new Error(`Python 合成器退出，代码 ${code}。`));
@@ -233,7 +233,7 @@ async function main() {
 
   console.log(`课程：${title}（${slug}）`);
   console.log(`准备合成 ${working.items.length} 个条目；首次使用会下载/加载 Kokoro 模型。`);
-  await runSynthesizer(lessonJsonPath, audioDir, values.force);
+  await runSynthesizer(lessonJsonPath, audioDir, values.force === true);
 
   const updatedRaw = await fs.readFile(lessonJsonPath, "utf8");
   let updated: unknown;

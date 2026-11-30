@@ -1,6 +1,7 @@
+import type { ContentMode, Settings } from "./types";
+
 import { reactive } from "vue";
 
-import type { ContentMode, Settings } from "./types";
 import { DEFAULT_SETTINGS, isContentMode } from "./types";
 
 export const SETTINGS_KEY = "phraseweave-listener-settings-v1";

@@ -1,7 +1,8 @@
+import type { PackLesson } from "./types";
+
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
-import type { PackLesson } from "./types";
 import { readPackFile } from "./packFile";
 
 const HASH = "0123456789abcdef";

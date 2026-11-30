@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import type { LessonItem } from "../lib/types";
+
 import { computed, ref, watch } from "vue";
 
-import type { LessonItem } from "../lib/types";
 import { itemBadge } from "../lib/format";
 
 const props = defineProps<{
