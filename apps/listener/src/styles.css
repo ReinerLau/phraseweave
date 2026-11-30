@@ -703,6 +703,10 @@ h3 {
   border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
 }
 
+.subtitle-card.is-revealable {
+  cursor: pointer;
+}
+
 .subtitle-card.is-empty {
   justify-content: center;
   cursor: default;
@@ -753,13 +757,6 @@ h3 {
   color: var(--faint);
   font-size: 0.86rem;
   line-height: 1.5;
-}
-
-.subtitle-reveal {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 18px;
 }
 
 .subtitle-english {

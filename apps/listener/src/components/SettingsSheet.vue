@@ -164,7 +164,7 @@ function loops(value: number | null) {
             <label class="toggle-row">
               <span>
                 <strong>常驻显示原文</strong>
-                <small>默认隐藏；关闭时可在播放页临时查看当前句英文</small>
+                <small>默认隐藏；点播放页卡片可临时查看本句</small>
               </span>
               <input
                 type="checkbox"
@@ -175,7 +175,7 @@ function loops(value: number | null) {
             <label class="toggle-row">
               <span>
                 <strong>常驻显示中文</strong>
-                <small>默认隐藏；关闭时可在播放页临时查看当前句译文</small>
+                <small>默认隐藏；点播放页卡片可临时查看本句</small>
               </span>
               <input
                 type="checkbox"
@@ -184,7 +184,7 @@ function loops(value: number | null) {
               />
             </label>
             <p class="setting-note">
-              两项独立设置；临时查看只在当前句有效，切句后自动收起，不会改动这里。
+              两项独立设置；临时查看会同时显示原文和中文，切句后自动收起，不会改动这里。
             </p>
           </section>
 

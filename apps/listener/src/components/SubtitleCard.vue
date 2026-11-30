@@ -11,50 +11,45 @@ const props = defineProps<{
   playing: boolean;
 }>();
 
-const peekEnglish = ref(false);
-const peekChinese = ref(false);
+const revealed = ref(false);
 
 const badge = computed(() =>
   props.item ? itemBadge(props.item.kind, props.item.segmentIndex, props.item.segmentCount) : "",
 );
 
-const englishVisible = computed(() => props.alwaysShowEnglish || peekEnglish.value);
-const chineseVisible = computed(() => props.alwaysShowChinese || peekChinese.value);
+const englishVisible = computed(() => props.alwaysShowEnglish || revealed.value);
+const chineseVisible = computed(() => props.alwaysShowChinese || revealed.value);
+
+const canReveal = computed(
+  () => !revealed.value && (!props.alwaysShowEnglish || !props.alwaysShowChinese),
+);
 
 const hint = computed(() => {
   if (props.alwaysShowEnglish && props.alwaysShowChinese) return "设置中常驻显示";
-  if (peekEnglish.value || peekChinese.value) return "切句后自动收起";
-  return "可临时查看";
+  if (revealed.value) return "切句后自动收起";
+  return "点卡片看答案";
 });
 
 watch(
   () => props.item?.id,
   () => {
-    peekEnglish.value = false;
-    peekChinese.value = false;
+    revealed.value = false;
   },
 );
 
-watch(
-  () => props.alwaysShowEnglish,
-  (enabled) => {
-    if (enabled) peekEnglish.value = false;
-  },
-);
+watch([() => props.alwaysShowEnglish, () => props.alwaysShowChinese], () => {
+  // A persistent-display change starts a fresh reveal state.
+  revealed.value = false;
+});
 
-watch(
-  () => props.alwaysShowChinese,
-  (enabled) => {
-    if (enabled) peekChinese.value = false;
-  },
-);
-
-function toggleEnglish() {
-  peekEnglish.value = !peekEnglish.value;
+function reveal() {
+  if (canReveal.value) revealed.value = true;
 }
 
-function toggleChinese() {
-  peekChinese.value = !peekChinese.value;
+function onKeydown(event: KeyboardEvent) {
+  if (!canReveal.value || (event.key !== "Enter" && event.key !== " ")) return;
+  event.preventDefault();
+  revealed.value = true;
 }
 </script>
 
@@ -62,7 +57,12 @@ function toggleChinese() {
   <section
     v-if="item"
     class="subtitle-card"
-    :class="{ 'is-playing': playing }"
+    :class="{ 'is-playing': playing, 'is-revealable': canReveal }"
+    :role="canReveal ? 'button' : undefined"
+    :tabindex="canReveal ? 0 : undefined"
+    :aria-label="canReveal ? '显示本句原文和中文' : undefined"
+    @click="reveal"
+    @keydown="onKeydown"
   >
     <div class="subtitle-meta">
       <span class="subtitle-badge">{{ badge }}</span>
@@ -74,7 +74,7 @@ function toggleChinese() {
       class="subtitle-masked"
     >
       <p class="subtitle-masked-title">原文和中文已隐藏</p>
-      <p class="subtitle-masked-note">先盲听，需要时点下面的按钮</p>
+      <p class="subtitle-masked-note">点一下卡片查看本句答案</p>
     </div>
 
     <p
@@ -101,28 +101,6 @@ function toggleChinese() {
     </p>
 
     <div
-      v-if="!alwaysShowEnglish || !alwaysShowChinese"
-      class="subtitle-reveal"
-    >
-      <button
-        v-if="!alwaysShowEnglish"
-        type="button"
-        class="ghost-button compact"
-        @click="toggleEnglish"
-      >
-        {{ peekEnglish ? "收起原文" : "看原文" }}
-      </button>
-      <button
-        v-if="!alwaysShowChinese"
-        type="button"
-        class="ghost-button compact"
-        @click="toggleChinese"
-      >
-        {{ peekChinese ? "收起中文" : "看中文" }}
-      </button>
-    </div>
-
-    <div
       class="subtitle-status"
       aria-hidden="true"
     >
@@ -134,7 +112,7 @@ function toggleChinese() {
       <span
         v-else
         class="sound-idle"
-        >点击开始后循环</span
+        >点下方播放键开始循环</span
       >
     </div>
   </section>
