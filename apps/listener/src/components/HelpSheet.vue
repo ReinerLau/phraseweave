@@ -37,8 +37,8 @@ const emit = defineEmits<{ close: [] }>();
             <h3>课程内容从哪里来</h3>
             <p>
               应用本身不包含课程。在电脑上用
-              <code>sentence-loop</code> Skill 处理材料，它会先整理出双语拆句 Markdown，再合成
-              Kokoro 音频并打出 <code>.listener.zip</code>。
+              <code>listener</code> Skill 处理材料，它会先整理出双语拆句 Markdown，再合成 Kokoro
+              音频并打出 <code>.listener.zip</code>。
             </p>
             <pre class="command-block">
 pnpm listener:generate -- --input outputs/foo.md --title "课程标题" --slug foo</pre

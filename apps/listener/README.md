@@ -10,7 +10,7 @@
 
 ## 用户流程
 
-1. 在 Codex 中调用 `sentence-loop` Skill，或手动执行两步：
+1. 在 Codex 中调用 `listener` Skill，或手动执行两步：
 
    ```sh
    # 使用 Skill 整理好的拆句 Markdown，例如 outputs/foo.md
@@ -21,10 +21,10 @@
 3. 在 Safari 打开本站，点“添加到主屏幕”。
 4. 打开应用，点“导入课程包”，选择 zip。课程和音频写入本机 IndexedDB，之后可离线播放。
 
-`sentence-loop` 是仓库里的 Skill：先把英文材料整理成双语拆句 Markdown，再调用生成器打包。首次使用时把它链接到 Codex：
+`listener` 是仓库里的 Skill：先把英文材料整理成双语拆句 Markdown，再调用生成器打包。首次使用时把它链接到 Codex：
 
 ```sh
-ln -s "$PWD/skills/sentence-loop" ~/.codex/skills/sentence-loop
+ln -s "$PWD/skills/listener" ~/.codex/skills/listener
 ```
 
 新开 Codex 会话后即可调用；Skill 自己完成整理，不需要另外安装其他拆句 Skill。

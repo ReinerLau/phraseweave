@@ -6,7 +6,7 @@
 
 仓库还包含一个独立的静态 PWA [`apps/listener`](apps/listener/README.md)。它把拆句 Markdown 里的完整句和所有分句做成单句循环朗读，直到点“下一句”才切换；最后一句之后回到第一句，没有完成态。支持调整速度，并按句长自动留出跟读停顿。
 
-课程内容不进入仓库或 GitHub Pages：在电脑上用 `sentence-loop` Skill（或手动 `pnpm listener:generate`）预生成 Kokoro 音频和 `.listener.zip`，通过 AirDrop/iCloud 传到 iPhone，在应用内导入。手机只播放本地文件，没有服务器、账号、数据库或运行时 TTS。
+课程内容不进入仓库或 GitHub Pages：在电脑上用 `listener` Skill（或手动 `pnpm listener:generate`）预生成 Kokoro 音频和 `.listener.zip`，通过 AirDrop/iCloud 传到 iPhone，在应用内导入。手机只播放本地文件，没有服务器、账号、数据库或运行时 TTS。
 
 ```sh
 pnpm listener:generate -- --input outputs/foo.md --title "课程标题" --slug foo
