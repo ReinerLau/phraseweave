@@ -34,7 +34,10 @@ function defaultMode(mode: ContentMode) {
   emit("update", { defaultMode: mode });
 }
 
-function toggle(key: "showChinese" | "wakeLock" | "autoPlayNext", event: Event) {
+function toggle(
+  key: "alwaysShowEnglish" | "alwaysShowChinese" | "wakeLock" | "autoPlayNext",
+  event: Event,
+) {
   emit("update", { [key]: (event.target as HTMLInputElement).checked });
 }
 
@@ -157,17 +160,36 @@ function loops(value: number | null) {
           </section>
 
           <section class="setting-group">
+            <h3>字幕显示</h3>
             <label class="toggle-row">
               <span>
-                <strong>显示中文</strong>
-                <small>也可以直接点字幕卡切换</small>
+                <strong>常驻显示原文</strong>
+                <small>默认隐藏；关闭时可在播放页临时查看当前句英文</small>
               </span>
               <input
                 type="checkbox"
-                :checked="settings.showChinese"
-                @change="toggle('showChinese', $event)"
+                :checked="settings.alwaysShowEnglish"
+                @change="toggle('alwaysShowEnglish', $event)"
               />
             </label>
+            <label class="toggle-row">
+              <span>
+                <strong>常驻显示中文</strong>
+                <small>默认隐藏；关闭时可在播放页临时查看当前句译文</small>
+              </span>
+              <input
+                type="checkbox"
+                :checked="settings.alwaysShowChinese"
+                @change="toggle('alwaysShowChinese', $event)"
+              />
+            </label>
+            <p class="setting-note">
+              两项独立设置；临时查看只在当前句有效，切句后自动收起，不会改动这里。
+            </p>
+          </section>
+
+          <section class="setting-group">
+            <h3>播放行为</h3>
             <label class="toggle-row">
               <span>
                 <strong>播放时保持屏幕常亮</strong>

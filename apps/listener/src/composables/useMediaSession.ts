@@ -11,10 +11,16 @@ export function useMediaSession() {
       ? (navigator as unknown as { mediaSession?: MediaSessionLike }).mediaSession
       : undefined;
 
-  function update(lessonTitle: string, item: LessonItem | undefined, index: number, total: number) {
+  function update(
+    lessonTitle: string,
+    item: LessonItem | undefined,
+    index: number,
+    total: number,
+    options: { exposeEnglish: boolean } = { exposeEnglish: true },
+  ) {
     if (!session || typeof MediaMetadata === "undefined") return;
     session.metadata = new MediaMetadata({
-      title: item?.english ?? "单句循环",
+      title: options.exposeEnglish ? item?.english ?? "单句循环" : "单句循环",
       artist: `${lessonTitle} · ${Math.min(index + 1, total)}/${total}`,
       album: "单句循环",
     });

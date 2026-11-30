@@ -185,13 +185,19 @@ mediaSession.setHandlers({
 });
 
 watch(
-  [player.currentItem, () => player.currentIndex.value, () => props.lesson.title],
+  [
+    player.currentItem,
+    () => player.currentIndex.value,
+    () => props.lesson.title,
+    () => settings.alwaysShowEnglish,
+  ],
   () => {
     mediaSession.update(
       props.lesson.title,
       player.currentItem.value,
       player.currentIndex.value,
       filteredItems.value.length,
+      { exposeEnglish: settings.alwaysShowEnglish },
     );
   },
   { immediate: true },
@@ -251,10 +257,6 @@ onBeforeUnmount(() => {
 
 function clock(seconds: number) {
   return formatClock(seconds);
-}
-
-function showChinese() {
-  update({ showChinese: !settings.showChinese });
 }
 </script>
 
@@ -327,9 +329,9 @@ function showChinese() {
 
       <SubtitleCard
         :item="player.currentItem.value"
-        :show-chinese="settings.showChinese"
+        :always-show-english="settings.alwaysShowEnglish"
+        :always-show-chinese="settings.alwaysShowChinese"
         :playing="player.state.value === 'playing'"
-        @toggle-chinese="showChinese"
       />
 
       <div

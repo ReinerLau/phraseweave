@@ -83,6 +83,13 @@ pnpm listener:generate -- --input outputs/foo.md --title "课程标题" --slug f
           </section>
 
           <section class="help-section">
+            <h3>盲听与查看答案</h3>
+            <p>
+              播放页默认隐藏当前条目的英文原文和中文译文，先只靠声音判断。需要时点“看原文”或“看中文”单独查看当前句；再点一次收起，切到下一句也会自动收起。设置里可以分别打开“常驻显示原文”和“常驻显示中文”，两项互不影响。
+            </p>
+          </section>
+
+          <section class="help-section">
             <h3>锁屏和后台</h3>
             <p>
               iOS 会挂起后台网页的

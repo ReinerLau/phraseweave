@@ -32,5 +32,7 @@ describe("App", () => {
     await settingsButton.trigger("click");
     expect(wrapper.text()).toContain("播放偏好");
     expect(wrapper.text()).toContain("循环间隔");
+    expect(wrapper.text()).toContain("常驻显示原文");
+    expect(wrapper.text()).toContain("常驻显示中文");
   });
 });

@@ -53,8 +53,17 @@ export function normalizeSettings(value: unknown): Settings {
       ? Math.round(clamp(intervalMs, 0, 10_000) / 500) * 500
       : DEFAULT_SETTINGS.intervalMs,
     maxLoops,
-    showChinese:
-      typeof source.showChinese === "boolean" ? source.showChinese : DEFAULT_SETTINGS.showChinese,
+    // The old `showChinese` preference is intentionally not migrated: subtitles
+    // now default to hidden for blind listening, and the two persistent switches
+    // are separate. Other preferences keep the same storage key.
+    alwaysShowEnglish:
+      typeof source.alwaysShowEnglish === "boolean"
+        ? source.alwaysShowEnglish
+        : DEFAULT_SETTINGS.alwaysShowEnglish,
+    alwaysShowChinese:
+      typeof source.alwaysShowChinese === "boolean"
+        ? source.alwaysShowChinese
+        : DEFAULT_SETTINGS.alwaysShowChinese,
     wakeLock: typeof source.wakeLock === "boolean" ? source.wakeLock : DEFAULT_SETTINGS.wakeLock,
     autoPlayNext:
       typeof source.autoPlayNext === "boolean"

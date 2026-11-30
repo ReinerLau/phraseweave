@@ -20,7 +20,8 @@ describe("settings", () => {
       rate: 9,
       intervalMs: 1234,
       maxLoops: 7,
-      showChinese: false,
+      alwaysShowEnglish: true,
+      alwaysShowChinese: false,
       wakeLock: "yes",
       autoPlayNext: false,
     });
@@ -29,9 +30,21 @@ describe("settings", () => {
     expect(settings.rate).toBe(1);
     expect(settings.intervalMs).toBe(1000);
     expect(settings.maxLoops).toBeNull();
-    expect(settings.showChinese).toBe(false);
+    expect(settings.alwaysShowEnglish).toBe(true);
+    expect(settings.alwaysShowChinese).toBe(false);
     expect(settings.wakeLock).toBe(true);
     expect(settings.autoPlayNext).toBe(false);
+  });
+
+  it("keeps subtitles hidden by default and ignores the legacy showChinese preference", () => {
+    expect(normalizeSettings({})).toMatchObject({
+      alwaysShowEnglish: false,
+      alwaysShowChinese: false,
+    });
+    expect(normalizeSettings({ showChinese: true })).toMatchObject({
+      alwaysShowEnglish: false,
+      alwaysShowChinese: false,
+    });
   });
 
   it("snaps persisted speeds to the nearest preset", () => {
@@ -50,14 +63,22 @@ describe("settings", () => {
 
   it("updates and persists the singleton settings", () => {
     const { settings, update } = useSettings();
-    update({ rate: 0.75, intervalMs: 4000, showChinese: false });
+    update({
+      rate: 0.75,
+      intervalMs: 4000,
+      alwaysShowEnglish: true,
+      alwaysShowChinese: false,
+    });
 
     expect(settings.rate).toBe(0.75);
     expect(settings.intervalMs).toBe(4000);
+    expect(settings.alwaysShowEnglish).toBe(true);
+    expect(settings.alwaysShowChinese).toBe(false);
     expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toMatchObject({
       rate: 0.75,
       intervalMs: 4000,
-      showChinese: false,
+      alwaysShowEnglish: true,
+      alwaysShowChinese: false,
     });
   });
 

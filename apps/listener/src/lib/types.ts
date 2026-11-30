@@ -72,7 +72,8 @@ export interface Settings {
   rate: number;
   intervalMs: number;
   maxLoops: number | null;
-  showChinese: boolean;
+  alwaysShowEnglish: boolean;
+  alwaysShowChinese: boolean;
   wakeLock: boolean;
   autoPlayNext: boolean;
 }
@@ -93,7 +94,8 @@ export const DEFAULT_SETTINGS: Settings = {
   rate: 1,
   intervalMs: 1500,
   maxLoops: null,
-  showChinese: true,
+  alwaysShowEnglish: false,
+  alwaysShowChinese: false,
   wakeLock: true,
   autoPlayNext: true,
 };
