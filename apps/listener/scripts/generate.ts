@@ -11,7 +11,6 @@ import { strToU8, zipSync } from "fflate";
 
 import { limitParsedGroups, parsedStats, parseJulebuMarkdown } from "../src/lib/julebu";
 import { validatePackLesson } from "../src/lib/pack";
-import { spokenEnglish } from "../src/lib/spoken";
 import { PACK_FORMAT } from "../src/lib/types";
 
 const REPO_ROOT = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "../../..");
@@ -80,7 +79,6 @@ function printDryRun(lesson: PackLesson) {
         ? "完整句"
         : `片段 ${item.segmentIndex ?? "?"}/${item.segmentCount ?? "?"}`;
     console.log(`${String(index + 1).padStart(3, "0")} [${label}] ${item.english}`);
-    if (item.spoken) console.log(`    朗读：${item.spoken}`);
   }
 }
 
@@ -218,14 +216,7 @@ async function main() {
     title,
     createdAt: new Date().toISOString(),
     voice: { model: "hexgrad/Kokoro-82M", name: "af_heart", baseRate: 1 },
-    items: parsed.items.map((item) => {
-      const spoken = spokenEnglish(item.english);
-      return {
-        ...item,
-        ...(spoken !== item.english ? { spoken } : {}),
-        audio: "",
-      };
-    }) as WorkingItem[],
+    items: parsed.items.map((item) => ({ ...item, audio: "" })) as WorkingItem[],
   };
 
   if (values["dry-run"]) {

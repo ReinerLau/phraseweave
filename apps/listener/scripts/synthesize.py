@@ -78,7 +78,7 @@ def synthesize(lesson_path: Path, audio_dir: Path, force: bool) -> None:
         generated = 0
         reused = 0
         for index, item in enumerate(items, start=1):
-            text = (item.get("spoken") or item["english"]).strip()
+            text = item["english"].strip()
             if not text:
                 raise RuntimeError(f"第 {index} 个条目的英文为空。")
             digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]

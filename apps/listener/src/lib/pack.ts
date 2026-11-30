@@ -8,7 +8,6 @@ const AUDIO_PATTERN = /^audio\/[a-f0-9]{16}\.mp3$/;
 const MAX_ITEMS = 2000;
 const MAX_ENGLISH_LENGTH = 2000;
 const MAX_CHINESE_LENGTH = 4000;
-const MAX_SPOKEN_LENGTH = 2000;
 const MAX_TITLE_LENGTH = 200;
 
 export interface PackValidationSuccess {
@@ -62,15 +61,6 @@ function validateItem(value: unknown, seenIds: Set<string>): LessonItem | string
     return `条目 ${id} 的中文过长。`;
   }
 
-  if (value.spoken !== undefined && value.spoken !== null && typeof value.spoken !== "string") {
-    return `条目 ${id} 的朗读文本类型不正确。`;
-  }
-  const spoken =
-    typeof value.spoken === "string" ? text(value.spoken, MAX_SPOKEN_LENGTH) : undefined;
-  if (typeof value.spoken === "string" && value.spoken.trim() && !spoken) {
-    return `条目 ${id} 的朗读文本为空或过长。`;
-  }
-
   const audio = value.audio;
   if (!isSafeAudioPath(audio)) return `条目 ${id} 的音频路径不合法。`;
 
@@ -94,7 +84,6 @@ function validateItem(value: unknown, seenIds: Set<string>): LessonItem | string
       : {}),
     english,
     ...(chinese ? { chinese } : {}),
-    ...(spoken ? { spoken } : {}),
     audio,
   };
 }
