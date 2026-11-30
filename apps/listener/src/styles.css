@@ -753,26 +753,6 @@ h3 {
   font-size: 0.68rem;
 }
 
-.subtitle-masked {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.subtitle-masked-title {
-  margin: 0;
-  color: var(--text);
-  font-size: clamp(1.1rem, 4.6vw, 1.35rem);
-  font-weight: 620;
-}
-
-.subtitle-masked-note {
-  margin: 0;
-  color: var(--faint);
-  font-size: 0.86rem;
-  line-height: 1.5;
-}
-
 .subtitle-english {
   margin: 0;
   color: var(--text);
@@ -796,6 +776,12 @@ h3 {
 .subtitle-chinese.is-muted {
   color: var(--faint);
   font-style: italic;
+}
+
+.subtitle-english.is-masked,
+.subtitle-chinese.is-masked {
+  filter: blur(0.4em);
+  user-select: none;
 }
 
 .subtitle-status {

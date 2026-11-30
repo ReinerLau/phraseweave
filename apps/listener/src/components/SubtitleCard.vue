@@ -73,31 +73,26 @@ function onKeydown(event: KeyboardEvent) {
 
     <div class="subtitle-card-scroll">
       <div class="subtitle-card-content">
-        <div
-          v-if="!englishVisible && !chineseVisible"
-          class="subtitle-masked"
-        >
-          <p class="subtitle-masked-title">原文和中文已隐藏</p>
-          <p class="subtitle-masked-note">点一下卡片查看本句答案</p>
-        </div>
-
         <p
-          v-if="englishVisible"
           class="subtitle-english"
+          :class="{ 'is-masked': !englishVisible }"
+          :aria-hidden="englishVisible ? undefined : 'true'"
           lang="en"
         >
           {{ item.english }}
         </p>
 
         <p
-          v-if="chineseVisible && item.chinese"
+          v-if="item.chinese"
           class="subtitle-chinese"
+          :class="{ 'is-masked': !chineseVisible }"
+          :aria-hidden="chineseVisible ? undefined : 'true'"
           lang="zh-CN"
         >
           {{ item.chinese }}
         </p>
         <p
-          v-else-if="chineseVisible"
+          v-else
           class="subtitle-chinese is-muted"
           lang="zh-CN"
         >

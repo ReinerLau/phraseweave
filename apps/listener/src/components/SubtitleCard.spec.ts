@@ -46,13 +46,21 @@ function mountCard(
   });
 }
 
+function expectMasked(wrapper: ReturnType<typeof mountCard>, selector: string, masked: boolean) {
+  const el = wrapper.get(selector);
+  expect(el.classes().includes("is-masked")).toBe(masked);
+  expect(el.attributes("aria-hidden")).toBe(masked ? "true" : undefined);
+}
+
 describe("SubtitleCard", () => {
-  it("hides both by default and offers the card as the reveal control", () => {
+  it("blurs both by default and offers the card as the reveal control", () => {
     const wrapper = mountCard();
 
-    expect(wrapper.text()).not.toContain(item.english);
-    expect(wrapper.text()).not.toContain(item.chinese);
-    expect(wrapper.text()).toContain("原文和中文已隐藏");
+    expect(wrapper.get(".subtitle-english").text()).toBe(item.english);
+    expect(wrapper.get(".subtitle-chinese").text()).toBe(item.chinese);
+    expectMasked(wrapper, ".subtitle-english", true);
+    expectMasked(wrapper, ".subtitle-chinese", true);
+    expect(wrapper.find(".subtitle-masked").exists()).toBe(false);
     expect(wrapper.text()).toContain("点卡片看答案");
     expect(wrapper.text()).toContain("片段 1/2");
 
@@ -62,22 +70,26 @@ describe("SubtitleCard", () => {
     expect(card.classes()).toContain("is-revealable");
   });
 
-  it("reveals both on click and does not collapse on a second click", async () => {
+  it("reveals both on click without replacing the answer nodes", async () => {
     const wrapper = mountCard();
     const card = wrapper.get(".subtitle-card");
+    const english = wrapper.get(".subtitle-english").element;
+    const chinese = wrapper.get(".subtitle-chinese").element;
 
     await card.trigger("click");
 
-    expect(wrapper.text()).toContain(item.english);
-    expect(wrapper.text()).toContain(item.chinese);
+    expect(wrapper.get(".subtitle-english").element).toBe(english);
+    expect(wrapper.get(".subtitle-chinese").element).toBe(chinese);
+    expectMasked(wrapper, ".subtitle-english", false);
+    expectMasked(wrapper, ".subtitle-chinese", false);
     expect(wrapper.text()).toContain("切句后自动收起");
     expect(card.attributes("role")).toBeUndefined();
     expect(card.classes()).not.toContain("is-revealable");
 
     await card.trigger("click");
 
-    expect(wrapper.text()).toContain(item.english);
-    expect(wrapper.text()).toContain(item.chinese);
+    expectMasked(wrapper, ".subtitle-english", false);
+    expectMasked(wrapper, ".subtitle-chinese", false);
   });
 
   it("reveals both with the keyboard", async () => {
@@ -85,69 +97,78 @@ describe("SubtitleCard", () => {
 
     await wrapper.get(".subtitle-card").trigger("keydown", { key: "Enter" });
 
-    expect(wrapper.text()).toContain(item.english);
-    expect(wrapper.text()).toContain(item.chinese);
+    expectMasked(wrapper, ".subtitle-english", false);
+    expectMasked(wrapper, ".subtitle-chinese", false);
   });
 
   it("resets the reveal when the current item changes", async () => {
     const wrapper = mountCard();
 
     await wrapper.get(".subtitle-card").trigger("click");
-    expect(wrapper.text()).toContain(item.english);
+    expectMasked(wrapper, ".subtitle-english", false);
 
     await wrapper.setProps({ item: otherItem });
 
-    expect(wrapper.text()).not.toContain(otherItem.english);
-    expect(wrapper.text()).not.toContain(otherItem.chinese);
+    expect(wrapper.get(".subtitle-english").text()).toBe(otherItem.english);
+    expect(wrapper.get(".subtitle-chinese").text()).toBe(otherItem.chinese);
+    expectMasked(wrapper, ".subtitle-english", true);
+    expectMasked(wrapper, ".subtitle-chinese", true);
     expect(wrapper.get(".subtitle-card").attributes("role")).toBe("button");
   });
 
   it("still offers the card when only one side is persistently shown", async () => {
     const englishOnly = mountCard({ alwaysShowEnglish: true });
-    expect(englishOnly.text()).toContain(item.english);
-    expect(englishOnly.text()).not.toContain(item.chinese);
+    expectMasked(englishOnly, ".subtitle-english", false);
+    expectMasked(englishOnly, ".subtitle-chinese", true);
     expect(englishOnly.get(".subtitle-card").attributes("role")).toBe("button");
 
     await englishOnly.get(".subtitle-card").trigger("click");
-    expect(englishOnly.text()).toContain(item.chinese);
+    expectMasked(englishOnly, ".subtitle-chinese", false);
 
     const chineseOnly = mountCard({ alwaysShowChinese: true });
-    expect(chineseOnly.text()).toContain(item.chinese);
-    expect(chineseOnly.text()).not.toContain(item.english);
+    expectMasked(chineseOnly, ".subtitle-english", true);
+    expectMasked(chineseOnly, ".subtitle-chinese", false);
+    expect(chineseOnly.get(".subtitle-card").attributes("role")).toBe("button");
 
     await chineseOnly.get(".subtitle-card").trigger("click");
-    expect(chineseOnly.text()).toContain(item.english);
+    expectMasked(chineseOnly, ".subtitle-english", false);
   });
 
   it("shows both without interaction when both are persistently shown", () => {
     const wrapper = mountCard({ alwaysShowEnglish: true, alwaysShowChinese: true });
 
-    expect(wrapper.text()).toContain(item.english);
-    expect(wrapper.text()).toContain(item.chinese);
+    expectMasked(wrapper, ".subtitle-english", false);
+    expectMasked(wrapper, ".subtitle-chinese", false);
     expect(wrapper.text()).toContain("设置中常驻显示");
     expect(wrapper.get(".subtitle-card").attributes("role")).toBeUndefined();
     expect(wrapper.get(".subtitle-card").attributes("tabindex")).toBeUndefined();
   });
 
-  it("shows a missing-translation placeholder after revealing", async () => {
+  it("shows the missing-translation placeholder without masking it", async () => {
     const wrapper = mountCard({ item: { ...item, chinese: undefined } });
+    const placeholder = wrapper.get(".subtitle-chinese.is-muted");
+
+    expect(placeholder.text()).toContain("（无译文）");
+    expect(placeholder.classes()).not.toContain("is-masked");
+    expect(placeholder.attributes("aria-hidden")).toBeUndefined();
+    expectMasked(wrapper, ".subtitle-english", true);
 
     await wrapper.get(".subtitle-card").trigger("click");
 
-    expect(wrapper.text()).toContain(item.english);
-    expect(wrapper.text()).toContain("（无译文）");
+    expect(placeholder.text()).toContain("（无译文）");
+    expectMasked(wrapper, ".subtitle-english", false);
   });
 
   it("clears a transient reveal when a persistent setting changes", async () => {
     const wrapper = mountCard();
 
     await wrapper.get(".subtitle-card").trigger("click");
-    expect(wrapper.text()).toContain(item.english);
+    expectMasked(wrapper, ".subtitle-english", false);
 
     await wrapper.setProps({ alwaysShowChinese: true });
 
-    expect(wrapper.text()).not.toContain(item.english);
-    expect(wrapper.text()).toContain(item.chinese);
+    expectMasked(wrapper, ".subtitle-english", true);
+    expectMasked(wrapper, ".subtitle-chinese", false);
   });
 
   it("marks the card as playing and shows the empty state", () => {

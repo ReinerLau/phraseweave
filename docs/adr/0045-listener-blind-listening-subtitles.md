@@ -2,7 +2,7 @@
 
 ## 状态
 
-已采纳。
+已采纳。本决策的决策 4 中“隐藏内容不渲染进 DOM”已被 [ADR 0053](0053-listener-blur-masked-subtitles.md) 取代，其余决策不变。
 
 ## 背景
 
