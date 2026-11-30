@@ -722,6 +722,10 @@ h3 {
 .subtitle-card-scroll {
   flex: 1;
   min-height: 0;
+  /* Widen the scroll viewport into the card padding so the blur on masked
+     text has room to fade instead of being clipped at the text column edge. */
+  margin: -10px -18px;
+  padding: 10px 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
