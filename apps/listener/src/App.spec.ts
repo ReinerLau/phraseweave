@@ -9,6 +9,7 @@ import App from "./App.vue";
 import { loadLastMode } from "./lib/progress";
 import { resetSettingsForTests, SETTINGS_KEY } from "./lib/settings";
 import { putLessonWithAudio, resetStorageForTests } from "./lib/storage";
+import { APP_VERSION } from "./lib/version";
 
 const lesson: Lesson = {
   format: "phraseweave-listener-pack-v1",
@@ -62,6 +63,8 @@ describe("App", () => {
     expect(wrapper.text()).toContain("常驻显示原文");
     expect(wrapper.text()).toContain("常驻显示中文");
     expect(wrapper.text()).toContain("显示顶部进度");
+    expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(wrapper.get(".sheet-version").text()).toBe(`单句循环 v${APP_VERSION}`);
   });
 
   it("hides the top progress from settings and remembers the opt-out", async () => {

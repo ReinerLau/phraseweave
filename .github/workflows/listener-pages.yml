@@ -25,6 +25,9 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          # 版本号的 patch 来自 git 提交数，浅克隆会把它压成 1
+          fetch-depth: 0
       - uses: pnpm/action-setup@v6
         with:
           version: 9.0.6

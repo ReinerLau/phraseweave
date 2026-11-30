@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ContentMode, Settings } from "../lib/types";
 
+import { APP_VERSION } from "../lib/version";
 import RatePicker from "./RatePicker.vue";
 
 const props = defineProps<{
@@ -252,6 +253,8 @@ function loops(value: number | null) {
               不保证网页在后台继续按停顿重播。
             </p>
           </section>
+
+          <p class="sheet-version">单句循环 v{{ APP_VERSION }}</p>
         </div>
       </section>
     </div>

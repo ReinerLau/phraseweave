@@ -451,6 +451,10 @@ h3 {
 
 .lesson-list {
   display: grid;
+  /* An implicit `auto` column sizes to the widest card's min-content, and the
+     title's `nowrap` + ellipsis makes that wider than a phone screen. Pin the
+     column so cards and the section heading shrink to the viewport instead. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin-top: 8px;
 }
@@ -974,6 +978,15 @@ h3 {
   color: var(--faint);
   font-size: 0.76rem;
   line-height: 1.6;
+}
+
+.sheet-version {
+  margin: 0;
+  padding: 14px 0 2px;
+  color: var(--faint);
+  font-size: 0.72rem;
+  text-align: center;
+  letter-spacing: 0.04em;
 }
 
 .setting-block {

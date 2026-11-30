@@ -18,6 +18,7 @@
 
 - 推送 `dev` 且改动 `apps/listener/**`、`pnpm-lock.yaml` 或 Pages 工作流本身时，`.github/workflows/listener-pages.yml` 自动构建并发布 `apps/listener/dist` 到 GitHub Pages；也可手动触发。
 - 部署地址默认 `https://reinerlau.github.io/phraseweave/`，构建时 `LISTENER_BASE_PATH=/phraseweave/`。
+- 应用版本号在构建时由 `apps/listener/package.json` 的 major.minor 加 git 提交数生成；工作流 checkout 使用 `fetch-depth: 0`，浅克隆会把版本压成 `0.1.1`。
 - 课程包不参与部署：它只在电脑上生成、经 AirDrop/iCloud 传到手机本地导入。
 
 ## 归档

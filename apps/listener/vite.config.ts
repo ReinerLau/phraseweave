@@ -2,10 +2,13 @@ import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+import { appVersionDefines } from "./scripts/app-version";
+
 const base = process.env.LISTENER_BASE_PATH || "/";
 
 export default defineConfig({
   base,
+  define: appVersionDefines,
   plugins: [
     vue(),
     VitePWA({
