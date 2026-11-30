@@ -11,6 +11,8 @@ export interface LessonItem {
   segmentCount?: number;
   english: string;
   chinese?: string;
+  /** Synthesis text when it differs from `english`, for example "six o'clock" for "6:00". */
+  spoken?: string;
   /** Pack-relative path, for example audio/0123456789abcdef.mp3 */
   audio: string;
 }
