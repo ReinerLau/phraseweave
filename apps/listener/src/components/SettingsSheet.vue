@@ -189,7 +189,7 @@ function loops(value: number | null) {
             <label class="toggle-row">
               <span>
                 <strong>确认后自动播放下一句</strong>
-                <small>仍需点“下一句”才切换</small>
+                <small>仍需手动点箭头切句</small>
               </span>
               <input
                 type="checkbox"

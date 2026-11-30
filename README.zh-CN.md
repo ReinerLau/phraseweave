@@ -10,6 +10,6 @@
 
 ## 单句循环听读
 
-独立的静态 PWA [`apps/listener`](apps/listener/README.md) 把 julebu 生成的完整句和所有分句做成单句循环朗读，直到点“下一句”才切换；支持调整速度、每遍间隔和 A-B 范围。
+独立的静态 PWA [`apps/listener`](apps/listener/README.md) 把 julebu 生成的完整句和所有分句做成单句循环朗读，直到点“下一句”才切换；最后一句之后回到第一句，没有完成态。支持调整速度、每遍间隔和 A-B 范围。
 
 课程内容不进入仓库或 Pages：在电脑上用 `julebu-listener` 包装 Skill（或手动 `pnpm listener:generate`）预生成 Kokoro 音频和 `.listener.zip`，AirDrop/iCloud 传到 iPhone 后本地导入。手机只播放本地文件，没有服务器、账号或运行时 TTS。设计取舍见 [ADR 0043](docs/adr/0043-listener-local-packs.md)。

@@ -14,16 +14,15 @@ function storage() {
 }
 
 export function emptyProgress(): ModeProgress {
-  return { index: 0, completed: false, updatedAt: 0 };
+  return { index: 0, updatedAt: 0 };
 }
 
 export function clampProgress(progress: ModeProgress, itemCount: number): ModeProgress {
-  if (itemCount <= 0) return { ...emptyProgress(), completed: progress.completed };
+  if (itemCount <= 0) return emptyProgress();
   const maxIndex = itemCount - 1;
   const index = Math.min(maxIndex, Math.max(0, Math.floor(progress.index)));
   return {
     index,
-    completed: progress.completed && index >= maxIndex,
     updatedAt: progress.updatedAt || 0,
   };
 }
@@ -39,7 +38,6 @@ export function loadProgress(lessonId: string, mode: ContentMode): ModeProgress 
     const value = JSON.parse(raw) as Partial<ModeProgress>;
     return {
       index: Number.isFinite(Number(value.index)) ? Math.max(0, Number(value.index)) : 0,
-      completed: value.completed === true,
       updatedAt: Number.isFinite(Number(value.updatedAt)) ? Number(value.updatedAt) : 0,
     };
   } catch {

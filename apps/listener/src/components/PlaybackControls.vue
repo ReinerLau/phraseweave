@@ -8,7 +8,6 @@ const props = defineProps<{
   state: PlaybackState;
   canPrevious: boolean;
   canNext: boolean;
-  nextLabel?: string;
 }>();
 
 const emit = defineEmits<{ previous: []; toggle: []; next: [] }>();
@@ -44,7 +43,7 @@ const playing = computed(() => props.state === "playing" || props.state === "wai
     <button
       type="button"
       class="control-button is-next"
-      :aria-label="nextLabel ?? '下一句'"
+      aria-label="下一句"
       :disabled="!canNext"
       @click="emit('next')"
     >
@@ -52,7 +51,6 @@ const playing = computed(() => props.state === "playing" || props.state === "wai
         name="next"
         :size="26"
       />
-      <span class="control-label">{{ nextLabel ?? "下一句" }}</span>
     </button>
   </div>
 </template>

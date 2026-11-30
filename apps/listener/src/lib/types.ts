@@ -79,7 +79,6 @@ export interface Settings {
 
 export interface ModeProgress {
   index: number;
-  completed: boolean;
   updatedAt: number;
 }
 

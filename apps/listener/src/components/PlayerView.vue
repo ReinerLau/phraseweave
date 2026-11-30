@@ -38,7 +38,6 @@ const initialProgress = clampProgress(
   loadProgress(props.lesson.id, mode.value),
   filteredItems.value.length,
 );
-const completed = ref(initialProgress.completed);
 const currentIndexRef = ref(initialProgress.index);
 const prefetchedUrls = new Map<string, string>();
 const showAB = ref(false);
@@ -46,10 +45,9 @@ const storageError = ref("");
 
 let suppressSave = false;
 
-function save(index: number, isCompleted: boolean) {
+function save(index: number) {
   saveProgress(props.lesson.id, mode.value, {
     index,
-    completed: isCompleted,
     updatedAt: Date.now(),
   });
 }
@@ -71,12 +69,7 @@ const player = useAudioPlayer({
   onIndexChange: (index) => {
     currentIndexRef.value = index;
     if (suppressSave) return;
-    completed.value = false;
-    save(index, false);
-  },
-  onCompleted: () => {
-    completed.value = true;
-    save(currentIndexRef.value, true);
+    save(index);
   },
 });
 
@@ -86,8 +79,7 @@ const progressPercent = computed(() =>
   total.value > 0 ? ((player.currentIndex.value + 1) / total.value) * 100 : 0,
 );
 const atLast = computed(() => total.value > 0 && player.currentIndex.value >= total.value - 1);
-const nextLabel = computed(() => (atLast.value ? "完成" : "下一句"));
-const canNext = computed(() => total.value > 0 && player.state.value !== "done");
+const canNext = computed(() => total.value > 0);
 
 const loopStatus = computed(() => {
   const state = player.state.value;
@@ -101,32 +93,26 @@ const loopStatus = computed(() => {
   if (state === "paused") {
     return player.pausedByVisibility.value ? "已暂停（离开页面）" : "已暂停";
   }
-  if (state === "done") return "本模式已完成";
   if (state === "error") return player.error.value || "播放失败";
   return "准备开始";
 });
-
-const showCompletion = computed(
-  () => player.state.value === "done" || (completed.value && player.state.value === "idle"),
-);
 
 const errorText = computed(() => storageError.value || player.error.value);
 
 const footerHint = computed(() =>
   atLast.value
-    ? "当前条目会一直循环，点“完成”结束本模式 · 锁屏/后台会暂停"
-    : "当前条目会一直循环，只有点“下一句”才切换 · 锁屏/后台会暂停",
+    ? "当前条目会一直循环，点箭头回到第一句 · 锁屏/后台会暂停"
+    : "当前条目会一直循环，只有点箭头才切句 · 锁屏/后台会暂停",
 );
 
 async function switchMode(nextMode: ContentMode) {
   if (nextMode === mode.value) return;
-  save(player.currentIndex.value, completed.value);
+  save(player.currentIndex.value);
   player.stop();
   mode.value = nextMode;
   saveLastMode(props.lesson.id, nextMode);
   const items = itemsForMode(props.lesson.items, nextMode);
   const progress = clampProgress(loadProgress(props.lesson.id, nextMode), items.length);
-  completed.value = progress.completed;
   currentIndexRef.value = progress.index;
   suppressSave = true;
   try {
@@ -137,28 +123,15 @@ async function switchMode(nextMode: ContentMode) {
 }
 
 async function togglePlay() {
-  if (completed.value) {
-    completed.value = false;
-    save(player.currentIndex.value, false);
-  }
   await player.toggle();
 }
 
 async function next() {
-  completed.value = false;
   await player.next();
 }
 
 async function previous() {
-  completed.value = false;
   await player.previous();
-}
-
-async function restart() {
-  completed.value = false;
-  currentIndexRef.value = 0;
-  await player.restart();
-  save(0, false);
 }
 
 async function replay() {
@@ -238,13 +211,13 @@ function prefetchNext() {
   if (!current) return;
   const index = filteredItems.value.findIndex((item) => item.id === current.id);
   if (index < 0) return;
-  const nextItem = filteredItems.value[index + 1];
+  const nextItem = filteredItems.value[(index + 1) % filteredItems.value.length];
   for (const [id, url] of prefetchedUrls) {
     if (id === nextItem?.id) continue;
     URL.revokeObjectURL(url);
     prefetchedUrls.delete(id);
   }
-  if (!nextItem || prefetchedUrls.has(nextItem.id)) return;
+  if (!nextItem || nextItem.id === current.id || prefetchedUrls.has(nextItem.id)) return;
   void (async () => {
     try {
       const bytes = await getAudioBytes(props.lesson.id, nextItem.audio);
@@ -271,7 +244,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
-  save(player.currentIndex.value, completed.value);
+  save(player.currentIndex.value);
   for (const url of prefetchedUrls.values()) URL.revokeObjectURL(url);
   prefetchedUrls.clear();
 });
@@ -385,32 +358,6 @@ function showChinese() {
         {{ errorText }}
       </p>
 
-      <section
-        v-if="showCompletion"
-        class="completion-banner"
-      >
-        <div>
-          <strong>本模式已完成</strong>
-          <p>可以换一种模式继续，或从头再听一遍。</p>
-        </div>
-        <div class="completion-actions">
-          <button
-            type="button"
-            class="ghost-button"
-            @click="restart"
-          >
-            重新开始
-          </button>
-          <button
-            type="button"
-            class="ghost-button"
-            @click="switchMode(mode === 'sentence' ? 'all' : 'sentence')"
-          >
-            切换模式
-          </button>
-        </div>
-      </section>
-
       <section class="ab-panel">
         <button
           type="button"
@@ -499,7 +446,6 @@ function showChinese() {
         :state="player.state.value"
         :can-previous="player.currentIndex.value > 0"
         :can-next="canNext"
-        :next-label="nextLabel"
         @previous="previous"
         @toggle="togglePlay"
         @next="next"

@@ -45,12 +45,10 @@ describe("useAudioPlayer", () => {
   let audio: FakeAudio;
   let settings: Settings;
   let player: ReturnType<typeof useAudioPlayer>;
-  let completed: number;
   let indexChanges: number[];
 
   beforeEach(async () => {
     vi.useFakeTimers();
-    completed = 0;
     indexChanges = [];
     settings = reactive({ ...DEFAULT_SETTINGS });
     audio = new FakeAudio();
@@ -62,9 +60,6 @@ describe("useAudioPlayer", () => {
         resolveUrl: async (current) => `blob:test/${current.id}`,
         audioFactory: () => audio,
         onIndexChange: (index) => indexChanges.push(index),
-        onCompleted: () => {
-          completed += 1;
-        },
       });
     });
     await player.setIndex(0, false);
@@ -176,13 +171,22 @@ describe("useAudioPlayer", () => {
     expect(audio.paused).toBe(true);
   });
 
-  it("completes the mode at the last item", async () => {
+  it("wraps from the last item back to the first", async () => {
     await player.setIndex(2, false);
     await player.play();
     await player.next();
-    expect(player.state.value).toBe("done");
-    expect(completed).toBe(1);
-    expect(indexChanges.at(-1)).toBe(2);
+    expect(player.currentIndex.value).toBe(0);
+    expect(audio.src).toBe("blob:test/a");
+    expect(player.state.value).toBe("playing");
+    expect(indexChanges.at(-1)).toBe(0);
+  });
+
+  it("wraps without autoplay when the setting is off", async () => {
+    settings.autoPlayNext = false;
+    await player.setIndex(2, false);
+    await player.next();
+    expect(player.currentIndex.value).toBe(0);
+    expect(player.state.value).toBe("idle");
   });
 
   it("resets A-B when the item changes", async () => {

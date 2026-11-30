@@ -2,7 +2,7 @@ import { computed, onScopeDispose, ref, watch } from "vue";
 
 import type { LessonItem, Settings } from "../lib/types";
 
-export type PlaybackState = "idle" | "playing" | "waiting" | "paused" | "done" | "error";
+export type PlaybackState = "idle" | "playing" | "waiting" | "paused" | "error";
 
 export interface AudioLike extends EventTarget {
   src: string;
@@ -26,7 +26,6 @@ export interface UseAudioPlayerOptions {
   initialIndex?: number;
   audioFactory?: () => AudioLike;
   onIndexChange?: (index: number) => void;
-  onCompleted?: () => void;
 }
 
 export function useAudioPlayer(options: UseAudioPlayerOptions) {
@@ -225,15 +224,6 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     pause();
   }
 
-  function complete() {
-    playToken += 1;
-    clearGap();
-    audio.pause();
-    state.value = "done";
-    options.onIndexChange?.(currentIndex.value);
-    options.onCompleted?.();
-  }
-
   async function goToIndex(index: number, autoplay: boolean) {
     const list = items.value;
     if (!list.length) return;
@@ -248,11 +238,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
   async function next() {
     const list = items.value;
     if (!list.length) return;
-    if (currentIndex.value >= list.length - 1) {
-      complete();
-      return;
-    }
-    await goToIndex(currentIndex.value + 1, settings().autoPlayNext);
+    await goToIndex((currentIndex.value + 1) % list.length, settings().autoPlayNext);
   }
 
   async function previous() {
@@ -436,7 +422,6 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     replay,
     stop,
     setIndex: goToIndex,
-    restart: () => goToIndex(0, true),
     enableAB,
     setA,
     setB,
