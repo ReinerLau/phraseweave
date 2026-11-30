@@ -834,7 +834,7 @@ h3 {
 .player-footer {
   position: sticky;
   bottom: 0;
-  padding: 10px 0 calc(8px + var(--safe-bottom));
+  padding: 12px 0 calc(24px + var(--safe-bottom));
   background: linear-gradient(to top, var(--bg) 70%, transparent);
 }
 
