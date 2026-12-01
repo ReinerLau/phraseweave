@@ -83,33 +83,35 @@ const emit = defineEmits<{
         </div>
       </section>
 
-      <EmptyState
-        v-if="lessons.length === 0"
-        @import="emit('import')"
-      />
-
-      <section
-        v-else
-        class="lesson-list"
-        aria-label="课程列表"
-      >
-        <div class="section-heading">
-          <h2>课程</h2>
-          <span>{{ lessons.length }} 个</span>
-        </div>
-        <LessonCard
-          v-for="(lesson, index) in lessons"
-          :key="lesson.id"
-          :lesson="lesson"
-          :index="index"
-          @open="emit('open', $event)"
-          @remove="emit('remove', $event)"
+      <div class="catalog-scroll">
+        <EmptyState
+          v-if="lessons.length === 0"
+          @import="emit('import')"
         />
-      </section>
 
-      <footer class="catalog-footer">
-        <p>课程内容不会上传到服务器；公开的只有这个空应用壳。</p>
-      </footer>
+        <section
+          v-else
+          class="lesson-list"
+          aria-label="课程列表"
+        >
+          <div class="section-heading">
+            <h2>课程</h2>
+            <span>{{ lessons.length }} 个</span>
+          </div>
+          <LessonCard
+            v-for="(lesson, index) in lessons"
+            :key="lesson.id"
+            :lesson="lesson"
+            :index="index"
+            @open="emit('open', $event)"
+            @remove="emit('remove', $event)"
+          />
+        </section>
+
+        <footer class="catalog-footer">
+          <p>课程内容不会上传到服务器；公开的只有这个空应用壳。</p>
+        </footer>
+      </div>
     </main>
   </div>
 </template>

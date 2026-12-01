@@ -146,16 +146,14 @@ pre {
   border: 0 !important;
 }
 
+/* The shell only provides the column and side padding; each view owns its
+   bottom spacing so a fixed-height view can fill the viewport exactly. */
 .app-shell {
   width: min(100%, 760px);
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 0 20px calc(24px + var(--safe-bottom));
-}
-
-.app-shell.app-shell-player {
-  padding-bottom: 0;
+  padding: 0 20px;
 }
 
 @media (min-width: 720px) {
@@ -322,12 +320,36 @@ h3 {
   font-size: 0.86rem;
 }
 
+/* The catalog is an app frame: header and intro stay put and only the lesson
+   list area scrolls. The frame is dropped on viewports too short to hold the
+   intro, so nothing gets clipped (see the short-viewport fallback below). */
+.catalog-view {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
 .catalog-main {
-  padding-bottom: 24px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .catalog-intro {
+  flex: none;
   padding: 30px 0 34px;
+}
+
+.catalog-scroll {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: calc(24px + var(--safe-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .catalog-intro h1 {
@@ -1368,5 +1390,25 @@ h3 {
 
   .subtitle-card {
     padding: 20px 18px;
+  }
+}
+
+/* Landscape phones and split view cannot hold the fixed header and intro
+   together. Drop the frame there and let the page scroll again rather than
+   clipping the intro behind the lesson list. */
+@media (max-height: 600px) {
+  .catalog-view {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .catalog-main {
+    display: block;
+  }
+
+  .catalog-scroll {
+    overflow: visible;
   }
 }
