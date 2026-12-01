@@ -1,8 +1,14 @@
+import type { CueKind, ShadowCue } from "../lib/cue";
 import type { LessonItem, Settings } from "../lib/types";
 
 import { computed, onScopeDispose, ref, watch } from "vue";
 
+import { createShadowCue, CUE_MS } from "../lib/cue";
+
 export type PlaybackState = "idle" | "playing" | "waiting" | "paused" | "error";
+
+/** Sub-phase of the automatic gap between two reads. */
+export type GapPhase = "lead-in" | "cue-start" | "shadow" | "cue-end" | "tail";
 
 export interface AudioLike extends EventTarget {
   src: string;
@@ -25,20 +31,23 @@ export interface UseAudioPlayerOptions {
   resolveUrl: (item: LessonItem) => Promise<string>;
   initialIndex?: number;
   audioFactory?: () => AudioLike;
+  cueFactory?: () => ShadowCue;
   onIndexChange?: (index: number) => void;
 }
 
-// One full read at normal speed: the pause follows the item's own duration.
-const MAX_PAUSE_MS = 30_000;
 const FALLBACK_PAUSE_MS = 1_500;
+const LEAD_IN_MS = 1_000;
+const TAIL_MS = 1_000;
 
 export function useAudioPlayer(options: UseAudioPlayerOptions) {
   const audio: AudioLike = options.audioFactory?.() ?? (new Audio() as unknown as AudioLike);
   audio.preload = "auto";
+  const cue: ShadowCue = options.cueFactory?.() ?? createShadowCue();
 
   const state = ref<PlaybackState>("idle");
   const currentIndex = ref(Math.max(0, options.initialIndex ?? 0));
   const loopCount = ref(0);
+  const gapPhase = ref<GapPhase | null>(null);
   const gapRemainingMs = ref(0);
   const duration = ref(0);
   const error = ref("");
@@ -62,7 +71,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     currentUrl = undefined;
   }
 
-  function clearGap() {
+  function stopGapTimers() {
     if (gapTimer !== undefined) {
       clearTimeout(gapTimer);
       gapTimer = undefined;
@@ -71,7 +80,17 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
       clearInterval(gapTicker);
       gapTicker = undefined;
     }
+  }
+
+  function clearGap() {
+    stopGapTimers();
+    gapPhase.value = null;
     gapRemainingMs.value = 0;
+    try {
+      cue.stop();
+    } catch {
+      // The cue is best-effort; a missing context never blocks playback.
+    }
   }
 
   function fail(message: string) {
@@ -149,6 +168,12 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     const token = ++playToken;
     state.value = "playing";
     applyPlaybackSettings();
+    try {
+      // Unlock inside the user gesture so later timer-driven cues can sound.
+      cue.unlock();
+    } catch {
+      // A missing audio context leaves the loop intact, just silent.
+    }
     audio.loop = false;
     try {
       audio.currentTime = 0;
@@ -168,13 +193,13 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     }
   }
 
-  function scheduleGap(pauseMs: number) {
-    clearGap();
-    state.value = "waiting";
-    const gap = Math.max(0, Math.round(pauseMs));
-    gapRemainingMs.value = gap;
-    if (gap <= 0) {
-      void startPlayback();
+  function runPhase(phase: GapPhase, durationMs: number, done: () => void) {
+    stopGapTimers();
+    gapPhase.value = phase;
+    const ms = Math.max(0, Math.round(durationMs));
+    gapRemainingMs.value = ms;
+    if (ms <= 0) {
+      done();
       return;
     }
     gapTimer = setTimeout(() => {
@@ -184,17 +209,49 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
         gapTicker = undefined;
       }
       gapRemainingMs.value = 0;
-      void startPlayback();
-    }, gap);
+      done();
+    }, ms);
     gapTicker = setInterval(() => {
       gapRemainingMs.value = Math.max(0, gapRemainingMs.value - 100);
     }, 100);
   }
 
+  function playCue(kind: CueKind) {
+    try {
+      cue.play(kind);
+    } catch {
+      // A cue failure must never interrupt the loop; only the sound is lost.
+    }
+  }
+
+  function scheduleGap() {
+    clearGap();
+    state.value = "waiting";
+    const shadowMs = nextGapMs();
+    // One cycle: 1s of quiet, "start" cue, shadowing timer, "end" cue,
+    // 1s of quiet, then the next read.
+    runPhase("lead-in", LEAD_IN_MS, () => {
+      playCue("start");
+      runPhase("cue-start", CUE_MS, () => {
+        runPhase("shadow", shadowMs, () => {
+          playCue("end");
+          runPhase("cue-end", CUE_MS, () => {
+            runPhase("tail", TAIL_MS, () => {
+              gapPhase.value = null;
+              gapRemainingMs.value = 0;
+              void startPlayback();
+            });
+          });
+        });
+      });
+    });
+  }
+
   function nextGapMs() {
     const seconds = Number.isFinite(duration.value) ? duration.value : 0;
     if (seconds <= 0) return FALLBACK_PAUSE_MS;
-    return Math.min(MAX_PAUSE_MS, Math.round(seconds * 1000));
+    // The shadowing window is exactly one normal-speed read, however long it is.
+    return Math.round(seconds * 1000);
   }
 
   function handleCycleEnd() {
@@ -207,7 +264,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
       state.value = "waiting";
       return;
     }
-    scheduleGap(nextGapMs());
+    scheduleGap();
   }
 
   function pause() {
@@ -313,6 +370,11 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     audio.removeEventListener("ended", onEnded);
     audio.removeEventListener("error", onAudioError);
     clearGap();
+    try {
+      cue.dispose();
+    } catch {
+      // Closing the context is optional cleanup.
+    }
     audio.pause();
     revokeUrl();
   });
@@ -323,6 +385,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     currentIndex,
     currentItem,
     loopCount,
+    gapPhase,
     gapRemainingMs,
     error,
     pausedByVisibility,

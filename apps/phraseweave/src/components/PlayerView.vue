@@ -70,7 +70,21 @@ const loopStatus = computed(() => {
     if (settings.maxLoops !== null && player.loopCount.value >= settings.maxLoops) {
       return `已循环 ${player.loopCount.value} 遍，等待确认`;
     }
-    return `${(player.gapRemainingMs.value / 1000).toFixed(1)}s 后重播`;
+    const seconds = (player.gapRemainingMs.value / 1000).toFixed(1);
+    switch (player.gapPhase.value) {
+      case "lead-in":
+        return `准备跟读 · ${seconds}s`;
+      case "cue-start":
+        return "开始跟读";
+      case "shadow":
+        return `跟读中 · 还剩 ${seconds}s`;
+      case "cue-end":
+        return "跟读结束";
+      case "tail":
+        return `准备下一遍 · ${seconds}s`;
+      default:
+        return `${seconds}s 后重播`;
+    }
   }
   if (state === "paused") {
     return player.pausedByVisibility.value ? "已暂停（离开页面）" : "已暂停";
