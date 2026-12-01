@@ -82,7 +82,8 @@ describe("SubtitleCard", () => {
     expect(wrapper.get(".subtitle-chinese").element).toBe(chinese);
     expectMasked(wrapper, ".subtitle-english", false);
     expectMasked(wrapper, ".subtitle-chinese", false);
-    expect(wrapper.text()).toContain("切句后自动收起");
+    expect(wrapper.text()).not.toContain("切句后自动收起");
+    expect(wrapper.find(".subtitle-hint").exists()).toBe(false);
     expect(card.attributes("role")).toBeUndefined();
     expect(card.classes()).not.toContain("is-revealable");
 

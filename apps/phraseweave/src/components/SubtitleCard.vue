@@ -28,7 +28,7 @@ const canReveal = computed(
 
 const hint = computed(() => {
   if (props.alwaysShowEnglish && props.alwaysShowChinese) return "设置中常驻显示";
-  if (revealed.value) return "切句后自动收起";
+  if (revealed.value) return "";
   return "点卡片看答案";
 });
 
@@ -68,7 +68,11 @@ function onKeydown(event: KeyboardEvent) {
   >
     <div class="subtitle-meta">
       <span class="subtitle-badge">{{ badge }}</span>
-      <span class="subtitle-hint">{{ hint }}</span>
+      <span
+        v-if="hint"
+        class="subtitle-hint"
+        >{{ hint }}</span
+      >
     </div>
 
     <div class="subtitle-card-scroll">
