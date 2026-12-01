@@ -140,7 +140,8 @@ describe("SubtitleCard", () => {
 
     expectMasked(wrapper, ".subtitle-english", false);
     expectMasked(wrapper, ".subtitle-chinese", false);
-    expect(wrapper.text()).toContain("设置中常驻显示");
+    expect(wrapper.text()).not.toContain("设置中常驻显示");
+    expect(wrapper.find(".subtitle-hint").exists()).toBe(false);
     expect(wrapper.get(".subtitle-card").attributes("role")).toBeUndefined();
     expect(wrapper.get(".subtitle-card").attributes("tabindex")).toBeUndefined();
   });

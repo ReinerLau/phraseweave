@@ -26,11 +26,7 @@ const canReveal = computed(
   () => !revealed.value && (!props.alwaysShowEnglish || !props.alwaysShowChinese),
 );
 
-const hint = computed(() => {
-  if (props.alwaysShowEnglish && props.alwaysShowChinese) return "设置中常驻显示";
-  if (revealed.value) return "";
-  return "点卡片看答案";
-});
+const hint = computed(() => (canReveal.value ? "点卡片看答案" : ""));
 
 watch(
   () => props.item?.id,
