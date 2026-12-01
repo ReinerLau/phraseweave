@@ -32,4 +32,5 @@ __pycache__/
 
 # Personal study content and generated course packs
 outputs/
+*.phraseweave.zip
 *.listener.zip

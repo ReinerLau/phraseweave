@@ -1,0 +1,140 @@
+# Phraseweave
+
+Phraseweave 是一个只做一件事的静态 PWA：把拆句 Markdown 里的**完整句和全部分句**做成循环朗读，直到你点“下一句”才切换；最后一句之后回到第一句，没有完成态。播放页默认把原文和中文模糊隐藏，先盲听；点一下卡片会在同一位置清晰显示本句答案，切句后自动收起；也可在设置里分别常驻显示。朗读模式与速度都只在设置弹窗里调整，每遍之间会自动留出跟读时间。
+
+- **两种模式**：`完整句`（默认）和 `全部分句`（片段 + 该句完整句）。两种模式各自保存进度。
+- **稳定音色**：Markdown 出稿后在电脑上用 Kokoro `af_heart` 预生成音频，手机只播放本地文件。
+- **零运行服务**：没有账号、数据库、API 或后台 TTS；GitHub Pages 只托管空应用壳。
+- **内容不公开**：课程原文、译文、音频和进度只保存在当前设备的浏览器里。需要把课程包传到手机后本地导入。
+- **前台听读**：播放时用 Wake Lock 保持屏幕常亮；锁屏/切后台会暂停，回来后点“继续”。详见下方限制。
+
+## 用户流程
+
+1. 在 Codex 中调用 `phraseweave` Skill，或手动执行两步：
+
+   ```sh
+   # 使用 Skill 整理好的拆句 Markdown，例如 outputs/foo.md
+   pnpm phraseweave:generate -- --input outputs/foo.md --title "课程标题" --slug foo
+   ```
+
+2. 生成物在 `outputs/phraseweave/foo.phraseweave.zip`。用 AirDrop 或 iCloud Drive 传到 iPhone，保存到“文件”。
+3. 在 Safari 打开本站，点“添加到主屏幕”。
+4. 打开应用，点“导入课程包”，选择 zip。课程和音频写入本机 IndexedDB，之后可离线播放。
+
+从旧版本升级时，首次打开会自动迁移已导入的课程、音频、进度和设置；旧版 `.listener.zip` 仍可导入。
+
+`phraseweave` 是仓库里的 Skill：先把英文材料整理成双语拆句 Markdown，再调用生成器打包。首次使用时把它链接到 Codex：
+
+```sh
+ln -s "$PWD/skills/phraseweave" ~/.codex/skills/phraseweave
+```
+
+新开 Codex 会话后即可调用；Skill 自己完成整理，不需要另外安装其他拆句 Skill。
+
+## 播放
+
+- **完整句**：每个原句只循环完整句。
+- **全部分句**：按 Markdown 中的原顺序循环片段，最后循环该句完整句；每个片段和完整句都能单独循环、单独确认。
+- 当前条目每遍结束后自动停约本句长度的时间（与播放速度无关），留出跟读一遍的余量，再重播；达到“循环次数”则停下等待确认；**不会自动切句**。
+- 最后一条之后点“下一句”回到第一条，按原节奏继续；两个模式都是循环的，没有结束页。
+- 字幕默认以模糊效果隐藏原文和中文，先盲听；点一下卡片会在同一位置清晰显示本句原文和中文，不支持再次点击收起，切句后自动收起。设置里可分别开启“常驻显示原文”和“常驻显示中文”，开启后对应内容持续显示。
+- 完整句/全部分句与播放速度都在设置弹窗里切换；播放中切换内容模式会先暂停，并跳回该模式上次保存的位置。
+- 设置包括：朗读模式（完整句/全部分句）、0.25x–1x 速度、循环次数、常驻显示原文/中文（默认关闭）、顶部进度显示（默认开启）、Wake Lock、确认后自动播放下一句。播放页只保留字幕卡（含循环状态）和播放控件。
+- 设置弹窗底部显示自动生成的版本号：`<package.json 的 major>.<minor>.<git 提交数>`，提交后重新构建自动变化，无需手动维护。
+- 字幕卡铺满播放页剩余空间；顶部徽标和底部循环状态固定，正文过长时只在卡片内部纵向滚动。隐藏时正文仍在原位置模糊显示，点开不会改变布局。
+- 进度按课程和模式分别保存在 `localStorage`；替换同 id 课程时会尽量保留并夹取到有效范围。
+
+## 生成课程包
+
+要求 macOS + 仓库内的 Kokoro 运行环境（首次合成会自动创建 uv 虚拟环境并下载模型）。生成器复用 [apps/phraseweave/tts/tts.py](tts/tts.py) 的 `KokoroRuntime`；`uv` 需在 `PATH` 中（例如 `brew install uv`），仓库不再内置 uv 二进制。
+
+```sh
+# 只看统计和条目，不合成音频
+pnpm phraseweave:generate -- --input outputs/foo.md --title "标题" --slug foo --dry-run
+
+# 正式生成
+pnpm phraseweave:generate -- --input outputs/foo.md --title "标题" --slug foo
+```
+
+参数：
+
+| 参数        | 说明                                          |
+| ----------- | --------------------------------------------- |
+| `--input`   | 拆句 Markdown，相对仓库根目录或绝对路径       |
+| `--title`   | 课程标题，默认取文件名                        |
+| `--slug`    | 课程 id，默认从文件名生成；只允许 `[a-z0-9-]` |
+| `--out`     | 输出目录，默认 `outputs/phraseweave/`         |
+| `--limit`   | 只处理前 N 个原句，适合试听                   |
+| `--force`   | 重新合成已有音频                              |
+| `--dry-run` | 只解析并打印两种模式统计                      |
+| `--open`    | 生成后在 Finder 中打开输出目录                |
+
+生成器会为每个片段和完整句各生成一个 MP3，按文本 sha256 命名；重复文本共用文件。包内是 `lesson.json` + `audio/*.mp3`，应用导入时会校验格式、路径、条目数量和大小（≤150MB 解压）。当前格式为 `phraseweave-pack-v1`，旧的 `phraseweave-listener-pack-v1` 仍可导入。
+
+### 为什么不用手机端 TTS
+
+浏览器内置语音音色随设备变化，无法保持 Kokoro 音色；手机端本地跑模型又要下载数百 MB 并承担性能/存储成本。预生成 MP3 只在电脑上做一次，手机只读本地文件，运行费用为 0。
+
+### 为什么不做视频
+
+音频 + 应用内 HTML 字幕卡体积约为视频的 1/10，速度能实时调、停顿按句长自动计算，字幕可选中、可切换中英；视频只在确实需要分享成品时才值得预生成。
+
+## 安装到 iPhone
+
+1. Safari 打开部署地址（默认 `https://reinerlau.github.io/phraseweave/`）。
+2. 点分享 → “添加到主屏幕”。
+3. 从主屏幕启动；课程数据只在这台 iPhone 的浏览器里。
+4. 课程包通过 AirDrop/iCloud 进入“文件”，再在应用内导入。
+
+已经安装过旧版本时，主屏幕名称可能仍显示旧名；重新“添加到主屏幕”一次即可。应用入口和本机数据不变。
+
+## 隐私与存储
+
+- 仓库和 GitHub Pages 只有应用壳，没有课程内容。
+- 导入后原文、译文、音频和进度都在本机 IndexedDB / `localStorage`。
+- 导入成功后会请求 `navigator.storage.persist()`；但 Safari 仍可能回收站点数据。**请保留原始 zip**，课程丢失可重新导入。
+- 删除课程或“清空全部数据”会删除本机音频和进度；设置里可查看已用空间。
+
+## iOS 限制
+
+- iOS 会挂起后台网页的 JavaScript；锁屏/切到其他应用后，`setTimeout`、`ended`、停顿后的自动重播和“等待确认”都不能可靠运行。
+- 本应用在 `visibilitychange` 变为 hidden 时主动暂停并保存进度，回到前台显示“继续”，绝不静默跳到下一句。
+- 播放时会请求 Wake Lock，尽量保持屏幕常亮；如果系统拒绝，可在 iPhone 设置里延长自动锁屏时间。
+- `0.25x–1x` 的保持音高依赖 `preservesPitch`（iOS 17.2+）；旧系统可能变调。
+- 应用使用 `navigator.audioSession.type = "playback"`（支持时）改善音频路由，但不承诺后台播放。
+
+## 开发
+
+```sh
+pnpm install
+pnpm phraseweave:dev        # http://localhost:5174
+pnpm phraseweave:test
+pnpm phraseweave:build
+```
+
+目录：
+
+```text
+apps/phraseweave/
+  src/lib/julebu.ts       拆句 Markdown 的完整句 + 片段解析器（生成器共用）
+  src/lib/pack.ts         课程包校验
+  src/lib/storage.ts      IndexedDB（含旧库迁移）
+  src/lib/settings.ts     设置
+  src/lib/progress.ts     两种模式进度
+  src/composables/        播放、导入、Wake Lock、Media Session、hash 路由
+  src/components/         课程列表、播放页、字幕卡、设置、帮助
+  scripts/generate.ts     TS 生成器
+  scripts/synthesize.py   Kokoro 合成
+  tts/                    生成器使用的 Kokoro Python 工程（tts.py、tts_worker.py、pyproject.toml、uv.lock）
+  tests/fixtures/         合成测试数据（不含用户内容）
+```
+
+## 部署
+
+- GitHub Pages 只发布 `apps/phraseweave/dist`。
+- 工作流：`.github/workflows/phraseweave-pages.yml`，从 `dev` 分支触发；它是仓库唯一的发布工作流。
+- 构建时 `PHRASEWEAVE_BASE_PATH=/<repo>/`（本仓库为 `/phraseweave/`）。
+- 一次性设置：仓库 Settings → Pages → Source 选择 **GitHub Actions**。
+- 课程包不需要重新部署；它只在电脑和手机之间传输。
+
+`outputs/`、`*.phraseweave.zip` 和旧的 `*.listener.zip` 已在 `.gitignore` 中，课程内容不会误提交。

@@ -12,11 +12,11 @@ Use the single-context layout with root `CONTEXT.md` and `docs/adr/` when docume
 
 The delivery loop is intentionally manual: develop in the primary `dev` checkout by default, run useful checks, commit and push directly to `dev`. Use a feature branch or worktree when isolation is needed or requested; a pull request targeting `dev` is optional. Test the combined changes on `dev`. When developing or integrating, read `docs/agents/delivery-workflow.md` for the sequence and merge methods.
 
-This repository contains only the listener PWA (`apps/listener`) and its Skill (`skills/listener`). Do not add servers, accounts, databases, or runtime TTS to it.
+This repository contains only the Phraseweave PWA (`apps/phraseweave`) and its Skill (`skills/phraseweave`). Do not add servers, accounts, databases, or runtime TTS to it.
 
 ### Deployment
 
-GitHub Pages deploys `apps/listener/dist` automatically from `dev` via `.github/workflows/listener-pages.yml`. There is no npm package, desktop installer, or version tag release anymore; do not add release workflows unless the user asks.
+GitHub Pages deploys `apps/phraseweave/dist` automatically from `dev` via `.github/workflows/phraseweave-pages.yml`. There is no npm package, desktop installer, or version tag release anymore; do not add release workflows unless the user asks.
 
 ### Branches
 

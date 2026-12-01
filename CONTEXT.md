@@ -1,8 +1,8 @@
-# 单句循环听读
+# Phraseweave
 
-一个只做一件事的静态 PWA：把拆句 Markdown 里的完整句和全部分句做成单句循环朗读，直到用户点“下一句”才切换，最后一句之后回到第一句。课程音频在电脑上用 Kokoro 预生成，手机只播放本地文件；仓库和 GitHub Pages 只托管应用壳。
+Phraseweave 是一个只做一件事的静态 PWA：把拆句 Markdown 里的完整句和全部分句做成单句循环朗读，直到用户点“下一句”才切换，最后一句之后回到第一句。课程音频在电脑上用 Kokoro 预生成，手机只播放本地文件；仓库和 GitHub Pages 只托管应用壳。
 
-下列术语用于 `apps/listener` 的代码、文档和 ADR。
+下列术语用于 `apps/phraseweave` 的代码、文档和 ADR。
 
 ## Language
 
@@ -52,5 +52,5 @@ _Avoid_：循环间隔、停顿比例
 **前台听读**：
 播放时保持屏幕常亮，锁屏或切到其他应用时主动暂停；不承诺 iOS 后台继续按停顿重播。
 
-**listener**：
-整理并打包 Skill（`skills/listener`）。把英文材料整理成双语拆句 Markdown（引号原样保留、引号内的句子不拆），再调用仓库生成器产出可导入的课程包。
+**phraseweave**：
+整理并打包 Skill（`skills/phraseweave`）。把英文材料整理成双语拆句 Markdown（引号原样保留、引号内的句子不拆），再调用仓库生成器产出可导入的课程包。
