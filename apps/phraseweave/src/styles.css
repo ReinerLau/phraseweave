@@ -312,14 +312,6 @@ h3 {
   border-color: var(--danger);
 }
 
-.primary-button.compact,
-.ghost-button.compact,
-.danger-button.compact {
-  min-height: 40px;
-  padding: 0 15px;
-  font-size: 0.86rem;
-}
-
 /* The catalog is an app frame: header and intro stay put and only the lesson
    list area scrolls. The frame is dropped on viewports too short to hold the
    intro, so nothing gets clipped (see the short-viewport fallback below). */
@@ -459,6 +451,8 @@ h3 {
   align-items: baseline;
   justify-content: space-between;
   margin-bottom: 12px;
+  /* Keep the count clear of the list's overlay scrollbar. */
+  padding-right: 8px;
 }
 
 .section-heading h2 {
@@ -472,109 +466,70 @@ h3 {
 }
 
 .lesson-list {
-  display: grid;
-  /* An implicit `auto` column sizes to the widest card's min-content, and the
-     title's `nowrap` + ellipsis makes that wider than a phone screen. Pin the
-     column so cards and the section heading shrink to the viewport instead. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
   margin-top: 8px;
 }
 
-.lesson-card {
+/* The list is a chooser: one rounded panel with hairline-separated rows, each
+   carrying only the title and the resume state. */
+.lesson-rows {
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--panel) 86%, transparent);
-  cursor: pointer;
-  transition:
-    border-color 160ms ease,
-    transform 160ms ease,
-    background 160ms ease;
 }
 
-.lesson-card:hover {
-  border-color: var(--line-strong);
-  background: var(--panel);
-  transform: translateY(-1px);
-}
-
-.lesson-card-main {
+.lesson-card {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 160ms ease;
 }
 
-.lesson-index {
-  align-self: flex-start;
-  padding-top: 2px;
-  color: var(--faint);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
+.lesson-card + .lesson-card {
+  border-top: 1px solid var(--line);
 }
 
-.lesson-card-copy {
+.lesson-card:hover,
+.lesson-card:active {
+  background: var(--bg-soft);
+}
+
+.lesson-card-title {
   min-width: 0;
   flex: 1;
-}
-
-.lesson-card-copy h2 {
-  margin: 0 0 5px;
+  margin: 0;
   overflow: hidden;
   color: var(--text);
-  font-size: 1.02rem;
+  font-size: 1.04rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.lesson-meta {
-  margin: 0 0 10px;
-  color: var(--faint);
-  font-size: 0.76rem;
-  line-height: 1.4;
-}
-
-.lesson-progress {
-  display: grid;
-  gap: 6px;
-}
-
-.progress-row {
-  display: grid;
-  grid-template-columns: 2.7rem minmax(0, 1fr) auto;
+.lesson-open {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
-  color: var(--faint);
-  font-size: 0.71rem;
-  font-variant-numeric: tabular-nums;
+  gap: 2px;
+  min-height: 32px;
+  padding: 0 2px;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: color 160ms ease;
 }
 
-.progress-track {
-  height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--bg-soft);
-}
-
-.progress-track i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
-  transition: width 260ms ease;
-}
-
-.progress-count {
-  min-width: 2.8rem;
-  text-align: right;
-}
-
-.lesson-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.lesson-open.is-continue,
+.lesson-card:hover .lesson-open {
+  color: var(--accent);
 }
 
 .catalog-footer {
@@ -1372,20 +1327,6 @@ h3 {
 
   .catalog-intro {
     padding-top: 22px;
-  }
-
-  .lesson-card-main {
-    gap: 10px;
-    padding: 14px;
-  }
-
-  .lesson-index {
-    display: none;
-  }
-
-  .lesson-actions .primary-button {
-    min-width: 58px;
-    padding: 0 12px;
   }
 
   .subtitle-card {

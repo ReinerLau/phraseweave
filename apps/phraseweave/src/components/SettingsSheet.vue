@@ -10,12 +10,14 @@ const props = defineProps<{
   contentMode: ContentMode;
   wakeLockSupported: boolean;
   storageUsage?: string;
+  lessonTitle?: string;
 }>();
 
 const emit = defineEmits<{
   close: [];
   update: [patch: Partial<Settings>];
   "update:contentMode": [mode: ContentMode];
+  deleteLesson: [];
   clearData: [];
 }>();
 
@@ -237,13 +239,30 @@ function loops(value: number | null) {
             >
               已用空间：{{ storageUsage }}
             </p>
-            <button
-              type="button"
-              class="danger-button"
-              @click="emit('clearData')"
+            <div
+              v-if="lessonTitle"
+              class="setting-block"
             >
-              清空全部课程和进度
-            </button>
+              <button
+                type="button"
+                class="danger-button"
+                @click="emit('deleteLesson')"
+              >
+                删除这门课程
+              </button>
+              <p class="setting-note">
+                只删除本机上的「{{ lessonTitle }}」课程、音频和进度；原始 zip 不受影响。
+              </p>
+            </div>
+            <div class="setting-block">
+              <button
+                type="button"
+                class="danger-button"
+                @click="emit('clearData')"
+              >
+                清空全部课程和进度
+              </button>
+            </div>
           </section>
 
           <section class="setting-group is-note">

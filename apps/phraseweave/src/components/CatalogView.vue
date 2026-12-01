@@ -12,7 +12,6 @@ defineProps<{
 
 const emit = defineEmits<{
   open: [lesson: Lesson];
-  remove: [lesson: Lesson];
   import: [];
   settings: [];
   help: [];
@@ -98,14 +97,14 @@ const emit = defineEmits<{
             <h2>课程</h2>
             <span>{{ lessons.length }} 个</span>
           </div>
-          <LessonCard
-            v-for="(lesson, index) in lessons"
-            :key="lesson.id"
-            :lesson="lesson"
-            :index="index"
-            @open="emit('open', $event)"
-            @remove="emit('remove', $event)"
-          />
+          <div class="lesson-rows">
+            <LessonCard
+              v-for="lesson in lessons"
+              :key="lesson.id"
+              :lesson="lesson"
+              @open="emit('open', $event)"
+            />
+          </div>
         </section>
 
         <footer class="catalog-footer">

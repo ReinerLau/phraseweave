@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App.vue";
 import { loadLastMode } from "./lib/progress";
 import { resetSettingsForTests, SETTINGS_KEY } from "./lib/settings";
-import { putLessonWithAudio, resetStorageForTests } from "./lib/storage";
+import { getLesson, putLessonWithAudio, resetStorageForTests } from "./lib/storage";
 import { APP_VERSION } from "./lib/version";
 
 const lesson: Lesson = {
@@ -108,6 +108,29 @@ describe("App", () => {
     expect(wrapper.get('.player-main .visually-hidden[aria-live="polite"]').text()).toBe(
       visible.text(),
     );
+  });
+
+  it("deletes the open lesson from the settings sheet", async () => {
+    await putLessonWithAudio(lesson, new Map());
+    window.location.hash = "#/lesson/demo";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    await wrapper.get('button[aria-label="设置"]').trigger("click");
+    const deleteButton = wrapper
+      .findAll("button")
+      .find((button) => button.text().includes("删除这门课程"));
+    expect(deleteButton).toBeDefined();
+    await deleteButton!.trigger("click");
+
+    expect(wrapper.text()).toContain("删除课程？");
+    await wrapper.get(".modal-card .danger-button").trigger("click");
+    await flushPromises();
+
+    await vi.waitFor(() => expect(wrapper.find(".catalog-view").exists()).toBe(true));
+    expect(await getLesson("demo")).toBeUndefined();
   });
 
   it("keeps the mode and speed controls in settings and applies a mode change live", async () => {

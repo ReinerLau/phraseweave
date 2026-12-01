@@ -170,8 +170,9 @@ function cancelImportDialog() {
   clearError();
 }
 
-function requestDelete(lesson: Lesson) {
-  pendingDelete.value = lesson;
+function requestDeleteCurrentLesson() {
+  if (!currentLesson.value) return;
+  pendingDelete.value = currentLesson.value;
 }
 
 async function confirmDelete() {
@@ -184,6 +185,7 @@ async function confirmDelete() {
     pendingDelete.value = null;
     await refresh({ redirect: false });
     if (route.value.name === "lesson" && route.value.id === lesson.id) goCatalog();
+    showSettings.value = false;
     notify(`已删除「${lesson.title}」`);
   } catch (cause) {
     notify(cause instanceof Error ? cause.message : "删除失败。");
@@ -275,7 +277,6 @@ onBeforeUnmount(() => {
         :lessons="lessons"
         :busy="importBusy"
         @open="openLesson"
-        @remove="requestDelete"
         @import="triggerImport"
         @settings="openSettings"
         @help="showHelp = true"
@@ -288,9 +289,11 @@ onBeforeUnmount(() => {
       :content-mode="settingsContentMode"
       :wake-lock-supported="wakeLockSupported"
       :storage-usage="storageUsage"
+      :lesson-title="currentLesson?.title"
       @close="showSettings = false"
       @update="updateSettings"
       @update:content-mode="changeContentMode"
+      @delete-lesson="requestDeleteCurrentLesson"
       @clear-data="confirmingClear = true"
     />
 

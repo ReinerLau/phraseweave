@@ -13,6 +13,7 @@ const props = withDefaults(
       | "import"
       | "trash"
       | "back"
+      | "chevron"
       | "loop"
       | "check"
       | "close"
@@ -33,6 +34,7 @@ const paths: Record<string, string> = {
   import: "M12 3v11m0 0 4-4m-4 4-4-4M5 17v2.5h14V17",
   trash: "M5 7h14M9 7V4.5h6V7m-8 0 1 13h8l1-13M10 10.5v6m4-6v6",
   back: "M15 5l-7 7 7 7",
+  chevron: "M9 6l6 6-6 6",
   loop: "M7 8a5 5 0 0 1 8.5-2.5L18 8m0 0V4m0 4h-4M17 16a5 5 0 0 1-8.5 2.5L6 16m0 0v4m0-4h4",
   check: "M5 12.5 10 17l9-10",
   close: "M6 6l12 12M18 6 6 18",
