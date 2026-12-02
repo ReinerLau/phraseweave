@@ -1,0 +1,164 @@
+import "fake-indexeddb/auto";
+
+import type { Lesson } from "./lib/types";
+
+import { flushPromises, mount } from "@vue/test-utils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import App from "./App.vue";
+import { loadLastMode } from "./lib/progress";
+import { resetSettingsForTests, SETTINGS_KEY } from "./lib/settings";
+import { getLesson, putLessonWithAudio, resetStorageForTests } from "./lib/storage";
+import { APP_VERSION } from "./lib/version";
+
+const lesson: Lesson = {
+  format: "phraseweave-pack-v1",
+  id: "demo",
+  title: "示例课程",
+  createdAt: new Date(0).toISOString(),
+  voice: { model: "kokoro", name: "af_heart", baseRate: 1 },
+  items: [
+    {
+      id: "demo-1",
+      kind: "sentence",
+      groupId: "demo",
+      english: "Hello.",
+      chinese: "你好。",
+      audio: "audio/0123456789abcdef.mp3",
+    },
+  ],
+  importedAt: 1,
+  totalBytes: 0,
+};
+
+beforeEach(async () => {
+  window.location.hash = "#/";
+  localStorage.clear();
+  resetSettingsForTests();
+  await resetStorageForTests();
+});
+
+describe("App", () => {
+  it("renders the empty catalog from local storage", async () => {
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".catalog-view").exists()).toBe(true));
+    expect(wrapper.get(".brand").text()).toContain("Phraseweave");
+    expect(wrapper.text()).toContain("先导入一个课程包");
+    expect(wrapper.text()).toContain("导入课程包");
+    expect(wrapper.text()).not.toContain("正在读取本地课程");
+  });
+
+  it("opens the settings sheet", async () => {
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".catalog-view").exists()).toBe(true));
+    const settingsButton = wrapper.get('button[aria-label="设置"]');
+    await settingsButton.trigger("click");
+    expect(wrapper.text()).toContain("播放偏好");
+    expect(wrapper.text()).toContain("朗读模式");
+    expect(wrapper.text()).toContain("朗读速度");
+    expect(wrapper.text()).toContain("循环次数");
+    expect(wrapper.text()).not.toContain("循环间隔");
+    expect(wrapper.text()).not.toContain("A-B");
+    expect(wrapper.text()).toContain("常驻显示原文");
+    expect(wrapper.text()).toContain("常驻显示中文");
+    expect(wrapper.text()).toContain("显示顶部进度");
+    expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(wrapper.get(".sheet-version").text()).toBe(`Phraseweave v${APP_VERSION}`);
+  });
+
+  it("hides the top progress from settings and remembers the opt-out", async () => {
+    await putLessonWithAudio(lesson, new Map());
+    window.location.hash = "#/lesson/demo";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+    expect(wrapper.find(".player-progress").exists()).toBe(true);
+
+    await wrapper.get('button[aria-label="设置"]').trigger("click");
+    const row = wrapper
+      .findAll("label.toggle-row")
+      .find((label) => label.text().includes("显示顶部进度"));
+    expect(row).toBeDefined();
+    const input = row!.get('input[type="checkbox"]');
+    expect((input.element as HTMLInputElement).checked).toBe(true);
+
+    await input.setValue(false);
+
+    expect(wrapper.find(".player-progress").exists()).toBe(false);
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toMatchObject({
+      showProgress: false,
+    });
+  });
+
+  it("keeps the loop status inside the subtitle card", async () => {
+    await putLessonWithAudio(lesson, new Map());
+    window.location.hash = "#/lesson/demo";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    expect(wrapper.find(".player-main > .loop-status").exists()).toBe(false);
+    const visible = wrapper.get(".subtitle-card .subtitle-status");
+    expect(visible.find(".loop-dot").exists()).toBe(true);
+    expect(visible.text()).not.toBe("");
+    expect(wrapper.get('.player-main .visually-hidden[aria-live="polite"]').text()).toBe(
+      visible.text(),
+    );
+  });
+
+  it("deletes the open lesson from the settings sheet", async () => {
+    await putLessonWithAudio(lesson, new Map());
+    window.location.hash = "#/lesson/demo";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    await wrapper.get('button[aria-label="设置"]').trigger("click");
+    const deleteButton = wrapper
+      .findAll("button")
+      .find((button) => button.text().includes("删除这门课程"));
+    expect(deleteButton).toBeDefined();
+    await deleteButton!.trigger("click");
+
+    expect(wrapper.text()).toContain("删除课程？");
+    await wrapper.get(".modal-card .danger-button").trigger("click");
+    await flushPromises();
+
+    await vi.waitFor(() => expect(wrapper.find(".catalog-view").exists()).toBe(true));
+    expect(await getLesson("demo")).toBeUndefined();
+  });
+
+  it("keeps the mode and speed controls in settings and applies a mode change live", async () => {
+    await putLessonWithAudio(lesson, new Map());
+    window.location.hash = "#/lesson/demo";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    expect(wrapper.find(".mode-switch").exists()).toBe(false);
+    expect(wrapper.find(".speed-row").exists()).toBe(false);
+    expect(wrapper.find(".rate-picker").exists()).toBe(false);
+
+    await wrapper.get('button[aria-label="设置"]').trigger("click");
+    expect(wrapper.find(".rate-picker").exists()).toBe(true);
+
+    const allPill = wrapper.findAll("button").find((button) => button.text() === "全部分句");
+    expect(allPill).toBeDefined();
+    await allPill!.trigger("click");
+
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toMatchObject({
+      defaultMode: "all",
+    });
+    expect(loadLastMode("demo")).toBe("all");
+
+    await wrapper.get('button[aria-label="关闭设置"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.find(".progress-copy").text()).toContain("全部分句");
+  });
+});

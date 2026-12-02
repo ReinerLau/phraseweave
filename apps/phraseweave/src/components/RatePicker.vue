@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import { formatRate } from "../lib/format";
+import { RATE_OPTIONS } from "../lib/settings";
+
+defineProps<{ modelValue: number }>();
+
+const emit = defineEmits<{ "update:modelValue": [rate: number] }>();
+</script>
+
+<template>
+  <div
+    class="pill-group rate-picker"
+    role="group"
+    aria-label="朗读速度"
+  >
+    <button
+      v-for="option in RATE_OPTIONS"
+      :key="option"
+      type="button"
+      class="pill"
+      :class="{ 'is-active': modelValue === option }"
+      :aria-pressed="modelValue === option"
+      @click="emit('update:modelValue', option)"
+    >
+      {{ formatRate(option) }}
+    </button>
+  </div>
+</template>

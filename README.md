@@ -1,21 +1,58 @@
-# PhraseWeave
+# Phraseweave
 
-在 Codex 中调用 phraseweave Skill，把英文原文变成双语练习链，自动导入本地练习清单，然后打开返回的链接练习。每条练习看中文输入英文，支持发音、空格确认和回车求助。
+Phraseweave：一个只做一件事的静态 PWA。把拆句 Markdown 里的**完整句和全部分句**做成循环朗读，直到点“下一句”才切换；最后一句之后回到第一句，没有完成态。课程音频在电脑上用 Kokoro 预生成，手机只播放本地文件——没有服务器、账号或数据库。
+
+仓库只包含这一个应用：
+
+- `apps/phraseweave/`：PWA 源码、拆句解析器、课程包生成器（含 Kokoro 合成用的 Python 工程）。
+- `skills/phraseweave/`：把英文材料整理成双语拆句 Markdown，并调用生成器打包的 Skill。
+
+## 使用流程
+
+```sh
+# 1. 用 phraseweave Skill 整理材料，或在仓库根目录手动生成课程包
+pnpm phraseweave:generate -- --input outputs/foo.md --title "课程标题" --slug foo
+
+# 2. 生成物在 outputs/phraseweave/foo.phraseweave.zip
+# 3. AirDrop 或 iCloud Drive 传到 iPhone，在应用内“导入课程包”
+```
+
+升级后首次打开会自动迁移旧版本已导入的课程、音频、进度和设置；旧版 `.listener.zip` 仍可导入。
+
+iPhone 安装、课程包格式、`--dry-run` 等参数和 iOS 前台限制见 [`apps/phraseweave/README.md`](apps/phraseweave/README.md)，设计取舍见 [ADR 0043](docs/adr/0043-listener-local-packs.md)。
+
+课程内容（原文、译文、音频、进度）只留在电脑的 `outputs/` 和手机本地，不进入仓库，也不进入 GitHub Pages。
 
 ## 本地开发
 
-在 Apple Silicon Mac 上运行 `pnpm install` 和 `pnpm cli:build`。运行 `pnpm cli:dev` 可打开本地应用。
-
-将仓库的 `skills/phraseweave/SKILL.md` 链接到 `~/.codex/skills/phraseweave/SKILL.md`，新开 Codex 对话后调用。链接到仓库的 Skill 在其他目录也会使用这里的本地开发版。使用已支持导入的 CLI 发布版时，可以将 Skill 目录复制到 Codex 的 Skills 目录。
-
 ```sh
-PHRASEWEAVE_DEV_RUNTIME=1 node apps/cli/bin/phraseweave.mjs import \
-  --file /absolute/path/chain.txt --title "练习标题" \
-  --request-id 2c58630a-7322-4f2f-a0ca-6e56ea56e9ac --json
+pnpm install
+pnpm phraseweave:dev        # http://localhost:5174
+pnpm phraseweave:test
+pnpm phraseweave:build
+pnpm format-check
 ```
 
-输入文件交替包含英文和中文，每个单元两行。导入返回直达练习链接，重复请求使用同一个 UUID。后台服务由导入命令自动启动，可用 `phraseweave stop` 解除后台保活。桌面及终端仍有会话时，服务继续运行。
+生成课程包需要 macOS、`PATH` 中的 `uv`（例如 `brew install uv`）和可用的 Kokoro 运行环境；首次合成会自动创建虚拟环境并下载模型。
 
-练习链直接使用 Skill 提供的译文。发音环境在后台准备，旧练习缺失的中文提示仍通过 Index-Translate 获取。已有练习、保存的题序和进度继续可用。
+## 部署
 
-安装发布版与远程访问见 [CLI 使用说明](apps/cli/README.md)。
+GitHub Pages 只发布 `apps/phraseweave/dist` 的应用壳，工作流为 [`.github/workflows/phraseweave-pages.yml`](.github/workflows/phraseweave-pages.yml)：推送 `dev` 且改动 `apps/phraseweave/**` 或 `pnpm-lock.yaml` 时自动部署，也可手动触发。仓库 Settings → Pages 的 Source 需设为 **GitHub Actions**。
+
+部署地址默认 `https://reinerlau.github.io/phraseweave/`。
+
+## Skill
+
+把仓库的 `skills/phraseweave` 链接到 Codex：
+
+```sh
+ln -s "$PWD/skills/phraseweave" ~/.codex/skills/phraseweave
+```
+
+新开 Codex 会话后即可调用；Skill 自己完成拆句、翻译和课程包生成。
+
+## 文档
+
+- 领域词汇：[`CONTEXT.md`](CONTEXT.md)
+- 决策记录：[`docs/adr/`](docs/adr/)
+- 交付流程：[`docs/agents/delivery-workflow.md`](docs/agents/delivery-workflow.md)
