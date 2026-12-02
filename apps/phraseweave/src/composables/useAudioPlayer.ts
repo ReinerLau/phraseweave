@@ -36,8 +36,9 @@ export interface UseAudioPlayerOptions {
 }
 
 const FALLBACK_PAUSE_MS = 1_500;
-const LEAD_IN_MS = 1_000;
-const TAIL_MS = 1_000;
+const SHADOW_EXTRA_MS = 2_000;
+const LEAD_IN_MS = 500;
+const TAIL_MS = 500;
 
 export function useAudioPlayer(options: UseAudioPlayerOptions) {
   const audio: AudioLike = options.audioFactory?.() ?? (new Audio() as unknown as AudioLike);
@@ -249,9 +250,9 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
 
   function nextGapMs() {
     const seconds = Number.isFinite(duration.value) ? duration.value : 0;
-    if (seconds <= 0) return FALLBACK_PAUSE_MS;
-    // The shadowing window is exactly one normal-speed read, however long it is.
-    return Math.round(seconds * 1000);
+    if (seconds <= 0) return FALLBACK_PAUSE_MS + SHADOW_EXTRA_MS;
+    // One normal-speed read plus a fixed extra allowance for a second pass.
+    return Math.round(seconds * 1000) + SHADOW_EXTRA_MS;
   }
 
   function handleCycleEnd() {
