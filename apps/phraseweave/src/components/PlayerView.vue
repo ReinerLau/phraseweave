@@ -4,6 +4,7 @@ import type { ContentMode, Lesson } from "../lib/types";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { useAudioPlayer } from "../composables/useAudioPlayer";
+import { useForegroundReload } from "../composables/useForegroundReload";
 import { useMediaSession } from "../composables/useMediaSession";
 import { useWakeLock } from "../composables/useWakeLock";
 import { itemsForMode } from "../lib/pack";
@@ -54,6 +55,12 @@ const player = useAudioPlayer({
     if (suppressSave) return;
     save(index);
   },
+});
+
+// iOS can leave Web Audio silent after the app was in the background; a fresh
+// page rebuilds the audio context. The catalog is unaffected.
+useForegroundReload({
+  beforeReload: () => save(player.currentIndex.value),
 });
 
 const total = computed(() => filteredItems.value.length);

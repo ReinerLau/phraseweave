@@ -2,7 +2,7 @@
 
 ## 状态
 
-已采纳。本决策补充 [ADR 0057](0057-phraseweave-shadowing-cues.md) 决策 4 的音频上下文生命周期，不改变五段节奏、提示音音色或时长。
+已采纳。本决策补充 [ADR 0057](0057-phraseweave-shadowing-cues.md) 决策 4 的音频上下文生命周期，不改变五段节奏、提示音音色或时长。切后台再回来后仍然失效的场景由 [ADR 0059](0059-phraseweave-reload-on-foreground.md) 用整页重载兜底；本决策的恢复逻辑继续保留。
 
 ## 背景
 
