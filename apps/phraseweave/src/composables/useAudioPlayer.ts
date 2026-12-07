@@ -3,6 +3,7 @@ import type { LessonItem, Settings } from "../lib/types";
 
 import { computed, onScopeDispose, ref, watch } from "vue";
 
+import { logAudioDebug } from "../lib/audioDebug";
 import { createShadowCue, CUE_MS } from "../lib/cue";
 
 export type PlaybackState = "idle" | "playing" | "waiting" | "paused" | "error";
@@ -98,6 +99,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     playToken += 1;
     clearGap();
     audio.pause();
+    logAudioDebug("player.fail", { message, state: state.value });
     error.value = message;
     state.value = "error";
   }
@@ -168,6 +170,11 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     pausedByVisibility.value = false;
     const token = ++playToken;
     state.value = "playing";
+    logAudioDebug("player.start", {
+      index: currentIndex.value,
+      duration: Number(duration.value.toFixed(3)),
+      paused: audio.paused,
+    });
     applyPlaybackSettings();
     try {
       // Unlock inside the user gesture so later timer-driven cues can sound.
@@ -259,6 +266,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     if (state.value !== "playing") return;
     audio.pause();
     loopCount.value += 1;
+    logAudioDebug("player.cycleEnd", { loopCount: loopCount.value });
     const max = settings().maxLoops;
     if (max !== null && loopCount.value >= max) {
       clearGap();
@@ -340,6 +348,11 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
 
   function onVisibilityChange() {
     if (typeof document === "undefined") return;
+    logAudioDebug("player.visibility", {
+      state: document.visibilityState,
+      playback: state.value,
+      paused: audio.paused,
+    });
     if (document.visibilityState === "hidden") {
       pauseForHidden();
       return;
@@ -362,6 +375,9 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
       audio.playbackRate = rate;
     },
   );
+
+  watch(state, (value) => logAudioDebug("player.state", { state: value }));
+  watch(gapPhase, (value) => logAudioDebug("player.phase", { phase: value }));
 
   onScopeDispose(() => {
     if (typeof document !== "undefined") {

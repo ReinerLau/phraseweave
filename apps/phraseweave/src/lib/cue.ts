@@ -14,6 +14,8 @@
  * back, so a rejected resume is retried for a short while.
  */
 
+import { isAudioDebugEnabled, logAudioDebug } from "./audioDebug";
+
 /** Audible length of one start/end cue, including both notes and the release. */
 export const CUE_MS = 300;
 
@@ -68,6 +70,7 @@ export function createShadowCue(
   let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
   let recoveryAttempts = 0;
   let cueToken = 0;
+  let levelProbe: { audio: AudioContext; node: AnalyserNode } | undefined;
 
   function clearRecovery() {
     if (recoveryTimer !== undefined) {
@@ -88,6 +91,7 @@ export function createShadowCue(
     const audio = context;
     if (!audio) return;
     const state = contextState(audio);
+    logAudioDebug("context.state", { state });
     if (state === "running" || state === "closed") {
       clearRecovery();
       recoveryAttempts = 0;
@@ -103,6 +107,8 @@ export function createShadowCue(
     if (context && contextState(context) === "closed") {
       // The browser closed it (for example after resetting media services);
       // only a fresh context can play again.
+      logAudioDebug("context.replace", { from: "closed" });
+      dropLevelProbe();
       detach(context);
       context = undefined;
     }
@@ -113,6 +119,7 @@ export function createShadowCue(
         context = undefined;
       }
       if (context) {
+        logAudioDebug("context.create", { state: contextState(context) });
         try {
           context.addEventListener("statechange", handleStateChange);
         } catch {
@@ -144,6 +151,58 @@ export function createShadowCue(
     voices.length = 0;
   }
 
+  function dropLevelProbe() {
+    if (!levelProbe) return;
+    try {
+      levelProbe.node.disconnect();
+    } catch {
+      // The old context may already be gone.
+    }
+    levelProbe = undefined;
+  }
+
+  function levelProbeFor(audio: AudioContext): AnalyserNode | undefined {
+    if (!isAudioDebugEnabled()) return undefined;
+    if (levelProbe && levelProbe.audio !== audio) dropLevelProbe();
+    if (!levelProbe) {
+      try {
+        const node = audio.createAnalyser();
+        node.fftSize = 2048;
+        node.connect(audio.destination);
+        levelProbe = { audio, node };
+      } catch {
+        levelProbe = undefined;
+      }
+    }
+    return levelProbe?.node;
+  }
+
+  function sampleLevel(audio: AudioContext, kind: CueKind) {
+    const probe = levelProbe;
+    if (!probe || probe.audio !== audio) return;
+    const buffer = new Float32Array(probe.node.fftSize);
+    let peak = 0;
+    const startedAt = Date.now();
+    const timer = setInterval(() => {
+      try {
+        probe.node.getFloatTimeDomainData(buffer);
+        for (const value of buffer) peak = Math.max(peak, Math.abs(value));
+      } catch {
+        // A probe on a dying context is not worth reporting.
+      }
+      if (Date.now() - startedAt < 360) return;
+      clearInterval(timer);
+      // A rendered level here means Web Audio produced the tone; whether the
+      // speaker plays it depends on the audio session, which is logged too.
+      logAudioDebug("cue.level", {
+        kind,
+        peak: Number(peak.toFixed(4)),
+        state: contextState(audio),
+        currentTime: Number(audio.currentTime.toFixed(3)),
+      });
+    }, 60);
+  }
+
   function scheduleNote(
     audio: AudioContext,
     frequency: number,
@@ -163,7 +222,11 @@ export function createShadowCue(
     gain.gain.linearRampToValueAtTime(0.0001, startAt + durationSeconds);
 
     oscillator.connect(gain);
-    gain.connect(audio.destination);
+    // Diagnostics route the cue through an analyser; the normal path connects
+    // straight to the speakers.
+    const probe = levelProbeFor(audio);
+    if (probe) gain.connect(probe);
+    else gain.connect(audio.destination);
     oscillator.start(startAt);
     oscillator.stop(startAt + durationSeconds + 0.01);
 
@@ -179,17 +242,40 @@ export function createShadowCue(
     notes.forEach((frequency, index) => {
       scheduleNote(audio, frequency, now + index * (noteSeconds + gapSeconds), noteSeconds);
     });
+    logAudioDebug("cue.notes", {
+      kind,
+      notes: notes.length,
+      currentTime: Number(audio.currentTime.toFixed(3)),
+    });
+    sampleLevel(audio, kind);
   }
 
   function resumeOnce(audio: AudioContext): Promise<boolean> {
     if (contextState(audio) === "running") return Promise.resolve(true);
     if (contextState(audio) === "closed") return Promise.resolve(false);
+    logAudioDebug("resume.start", { state: contextState(audio) });
     try {
       return Promise.resolve(audio.resume()).then(
-        () => contextState(audio) === "running",
-        () => false,
+        () => {
+          const running = contextState(audio) === "running";
+          logAudioDebug("resume.settled", { running, state: contextState(audio) });
+          return running;
+        },
+        (cause) => {
+          logAudioDebug("resume.settled", {
+            running: false,
+            state: contextState(audio),
+            error: String(cause),
+          });
+          return false;
+        },
       );
-    } catch {
+    } catch (cause) {
+      logAudioDebug("resume.settled", {
+        running: false,
+        state: contextState(audio),
+        error: String(cause),
+      });
       return Promise.resolve(false);
     }
   }
@@ -201,6 +287,7 @@ export function createShadowCue(
     if (contextState(audio) === "running" || contextState(audio) === "closed") return;
     if (recoveryAttempts >= MAX_RECOVERY_ATTEMPTS) return;
     recoveryAttempts += 1;
+    logAudioDebug("recovery.schedule", { attempt: recoveryAttempts, state: contextState(audio) });
     recoveryTimer = setTimeout(() => {
       recoveryTimer = undefined;
       const current = context;
@@ -239,15 +326,27 @@ export function createShadowCue(
     if (!audio) return;
     silenceVoices();
     const token = ++cueToken;
+    logAudioDebug("cue.play", {
+      kind,
+      state: contextState(audio),
+      currentTime: Number(audio.currentTime.toFixed(3)),
+    });
     if (contextState(audio) === "running") {
       scheduleCue(audio, kind);
       return;
     }
+    logAudioDebug("cue.defer", { kind, state: contextState(audio) });
     // Play once the resumed context is actually running; a cue scheduled on a
     // paused context would be lost without ever sounding.
     void recover(audio).then((running) => {
-      if (token !== cueToken) return;
-      if (!running || context !== audio) return;
+      if (token !== cueToken) {
+        logAudioDebug("cue.dropped", { kind, reason: "stopped" });
+        return;
+      }
+      if (!running || context !== audio) {
+        logAudioDebug("cue.dropped", { kind, reason: "resume-failed" });
+        return;
+      }
       try {
         scheduleCue(audio, kind);
       } catch {
@@ -259,6 +358,7 @@ export function createShadowCue(
   function unlock() {
     const audio = ensureContext();
     if (!audio) return;
+    logAudioDebug("cue.unlock", { state: contextState(audio) });
     recoveryAttempts = 0;
     if (contextState(audio) === "running") return;
     void recover(audio);
@@ -276,6 +376,8 @@ export function createShadowCue(
     const audio = context;
     context = undefined;
     if (!audio) return;
+    logAudioDebug("context.dispose", { state: contextState(audio) });
+    dropLevelProbe();
     detach(audio);
     if (contextState(audio) === "closed") return;
     try {
