@@ -10,7 +10,6 @@ import { itemsForMode } from "../lib/pack";
 import { clampProgress, loadProgress, saveLastMode, saveProgress } from "../lib/progress";
 import { useSettings } from "../lib/settings";
 import { getAudioBytes } from "../lib/storage";
-import AudioDebugPanel from "./AudioDebugPanel.vue";
 import Icon from "./Icon.vue";
 import PlaybackControls from "./PlaybackControls.vue";
 import SubtitleCard from "./SubtitleCard.vue";
@@ -312,7 +311,5 @@ onBeforeUnmount(() => {
         @next="next"
       />
     </footer>
-
-    <AudioDebugPanel />
   </div>
 </template>

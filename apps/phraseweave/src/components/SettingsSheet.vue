@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import type { ContentMode, Settings } from "../lib/types";
 
-import { ref } from "vue";
-
-import { setAudioDebugEnabled } from "../lib/audioDebug";
 import { APP_VERSION } from "../lib/version";
 import RatePicker from "./RatePicker.vue";
 
@@ -49,29 +46,6 @@ function toggle(
 
 function loops(value: number | null) {
   emit("update", { maxLoops: value });
-}
-
-let versionTaps = 0;
-let versionTapTimer: ReturnType<typeof setTimeout> | undefined;
-const debugNotice = ref("");
-
-// Hidden gesture for the temporary audio diagnostics: five taps on the
-// version line. Remove with AudioDebugPanel and the debug module.
-function tapVersion() {
-  versionTaps += 1;
-  if (versionTapTimer !== undefined) clearTimeout(versionTapTimer);
-  versionTapTimer = setTimeout(() => {
-    versionTaps = 0;
-    versionTapTimer = undefined;
-  }, 1500);
-  if (versionTaps < 5) return;
-  versionTaps = 0;
-  if (versionTapTimer !== undefined) {
-    clearTimeout(versionTapTimer);
-    versionTapTimer = undefined;
-  }
-  setAudioDebugEnabled(true);
-  debugNotice.value = "已开启音频诊断：回到播放页复现，结束后点「分享日志」发给我。";
 }
 </script>
 
@@ -299,18 +273,7 @@ function tapVersion() {
             </p>
           </section>
 
-          <p
-            class="sheet-version"
-            @click="tapVersion"
-          >
-            Phraseweave v{{ APP_VERSION }}
-          </p>
-          <p
-            v-if="debugNotice"
-            class="setting-note"
-          >
-            {{ debugNotice }}
-          </p>
+          <p class="sheet-version">Phraseweave v{{ APP_VERSION }}</p>
         </div>
       </section>
     </div>
