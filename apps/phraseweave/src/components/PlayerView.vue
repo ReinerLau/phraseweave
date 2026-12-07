@@ -4,6 +4,7 @@ import type { ContentMode, Lesson } from "../lib/types";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { useAudioPlayer } from "../composables/useAudioPlayer";
+import { useForegroundReload } from "../composables/useForegroundReload";
 import { useMediaSession } from "../composables/useMediaSession";
 import { useWakeLock } from "../composables/useWakeLock";
 import { itemsForMode } from "../lib/pack";
@@ -11,6 +12,7 @@ import { clampProgress, loadProgress, saveLastMode, saveProgress } from "../lib/
 import { useSettings } from "../lib/settings";
 import { getAudioBytes } from "../lib/storage";
 import Icon from "./Icon.vue";
+import JumpListSheet from "./JumpListSheet.vue";
 import PlaybackControls from "./PlaybackControls.vue";
 import SubtitleCard from "./SubtitleCard.vue";
 
@@ -26,6 +28,7 @@ const initialProgress = clampProgress(
 );
 const prefetchedUrls = new Map<string, string>();
 const storageError = ref("");
+const showJumpList = ref(false);
 
 let suppressSave = false;
 
@@ -54,6 +57,24 @@ const player = useAudioPlayer({
     if (suppressSave) return;
     save(index);
   },
+});
+
+/**
+ * Restore a saved index without treating the initial load as a new position.
+ * `setIndex` reports the index synchronously before it awaits audio, so the
+ * suppression only needs to cover the call itself; a later user jump must save.
+ */
+async function restoreIndex(index: number) {
+  suppressSave = true;
+  const pending = player.setIndex(index, false);
+  suppressSave = false;
+  await pending;
+}
+
+// iOS can leave Web Audio silent after the app was in the background; a fresh
+// page rebuilds the audio context. The catalog is unaffected.
+useForegroundReload({
+  beforeReload: () => save(player.currentIndex.value),
 });
 
 const total = computed(() => filteredItems.value.length);
@@ -99,17 +120,13 @@ watch(
   () => props.mode,
   async (nextMode, previousMode) => {
     if (!previousMode || nextMode === previousMode) return;
+    showJumpList.value = false;
     save(player.currentIndex.value, previousMode);
     player.stop();
     saveLastMode(props.lesson.id, nextMode);
     const items = itemsForMode(props.lesson.items, nextMode);
     const progress = clampProgress(loadProgress(props.lesson.id, nextMode), items.length);
-    suppressSave = true;
-    try {
-      await player.setIndex(progress.index, false);
-    } finally {
-      suppressSave = false;
-    }
+    await restoreIndex(progress.index);
   },
 );
 
@@ -123,6 +140,24 @@ async function next() {
 
 async function previous() {
   await player.previous();
+}
+
+async function jumpTo(index: number) {
+  const same = index === player.currentIndex.value;
+  showJumpList.value = false;
+  // Re-selecting the current item must not restart it from the beginning.
+  if (same) return;
+  await player.setIndex(index, player.state.value === "playing");
+}
+
+function openHelp() {
+  showJumpList.value = false;
+  emit("help");
+}
+
+function openSettings() {
+  showJumpList.value = false;
+  emit("settings");
 }
 
 const wakeLock = useWakeLock();
@@ -163,12 +198,7 @@ watch(
 );
 
 onMounted(async () => {
-  suppressSave = true;
-  try {
-    await player.setIndex(initialProgress.index, false);
-  } finally {
-    suppressSave = false;
-  }
+  await restoreIndex(initialProgress.index);
 });
 
 function prefetchNext() {
@@ -237,8 +267,19 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="icon-button"
+          aria-label="句子列表"
+          @click="showJumpList = true"
+        >
+          <Icon
+            name="list"
+            :size="21"
+          />
+        </button>
+        <button
+          type="button"
+          class="icon-button"
           aria-label="使用说明"
-          @click="emit('help')"
+          @click="openHelp"
         >
           <Icon
             name="help"
@@ -249,7 +290,7 @@ onBeforeUnmount(() => {
           type="button"
           class="icon-button"
           aria-label="设置"
-          @click="emit('settings')"
+          @click="openSettings"
         >
           <Icon
             name="settings"
@@ -311,5 +352,14 @@ onBeforeUnmount(() => {
         @next="next"
       />
     </footer>
+
+    <JumpListSheet
+      :open="showJumpList"
+      :items="filteredItems"
+      :mode="mode"
+      :current-index="player.currentIndex.value"
+      @close="showJumpList = false"
+      @select="jumpTo"
+    />
   </div>
 </template>

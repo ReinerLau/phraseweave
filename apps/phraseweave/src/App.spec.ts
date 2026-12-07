@@ -6,7 +6,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App.vue";
-import { loadLastMode } from "./lib/progress";
+import { loadLastMode, loadProgress } from "./lib/progress";
 import { resetSettingsForTests, SETTINGS_KEY } from "./lib/settings";
 import { getLesson, putLessonWithAudio, resetStorageForTests } from "./lib/storage";
 import { APP_VERSION } from "./lib/version";
@@ -29,6 +29,38 @@ const lesson: Lesson = {
   ],
   importedAt: 1,
   totalBytes: 0,
+};
+
+const multiLesson: Lesson = {
+  ...lesson,
+  id: "multi",
+  title: "多句课程",
+  items: [
+    {
+      id: "multi-1",
+      kind: "sentence",
+      groupId: "multi",
+      english: "First sentence.",
+      chinese: "第一句。",
+      audio: "audio/0123456789abcdef.mp3",
+    },
+    {
+      id: "multi-2",
+      kind: "sentence",
+      groupId: "multi",
+      english: "Second sentence.",
+      chinese: "第二句。",
+      audio: "audio/fedcba9876543210.mp3",
+    },
+    {
+      id: "multi-3",
+      kind: "sentence",
+      groupId: "multi",
+      english: "Third sentence.",
+      chinese: "第三句。",
+      audio: "audio/aaaabbbbccccdddd.mp3",
+    },
+  ],
 };
 
 beforeEach(async () => {
@@ -160,5 +192,44 @@ describe("App", () => {
     await wrapper.get('button[aria-label="关闭设置"]').trigger("click");
     await flushPromises();
     expect(wrapper.find(".progress-copy").text()).toContain("全部分句");
+  });
+
+  it("jumps to a sentence from the list and saves the position", async () => {
+    await putLessonWithAudio(multiLesson, new Map());
+    window.location.hash = "#/lesson/multi";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    await wrapper.get('button[aria-label="句子列表"]').trigger("click");
+    expect(wrapper.find(".jump-sheet").exists()).toBe(true);
+    expect(wrapper.get("#jump-list-title").text()).toBe("完整句列表");
+    expect(wrapper.get(".jump-note").text()).toContain("当前第 1 条");
+    expect(wrapper.findAll(".jump-row")).toHaveLength(3);
+
+    await wrapper.findAll(".jump-row")[1].trigger("click");
+    await flushPromises();
+
+    await vi.waitFor(() => expect(wrapper.find(".jump-sheet").exists()).toBe(false));
+    expect(wrapper.get(".progress-copy").text()).toContain("2 / 3");
+    expect(loadProgress("multi", "sentence").index).toBe(1);
+  });
+
+  it("closes the list without restarting the current item", async () => {
+    await putLessonWithAudio(multiLesson, new Map());
+    window.location.hash = "#/lesson/multi";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    await wrapper.get('button[aria-label="句子列表"]').trigger("click");
+    await wrapper.findAll(".jump-row")[0].trigger("click");
+    await flushPromises();
+
+    await vi.waitFor(() => expect(wrapper.find(".jump-sheet").exists()).toBe(false));
+    expect(wrapper.get(".progress-copy").text()).toContain("1 / 3");
+    expect(loadProgress("multi", "sentence").index).toBe(0);
   });
 });
