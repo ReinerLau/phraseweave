@@ -2,7 +2,7 @@
 
 ## 状态
 
-已采纳。本决策补充 [ADR 0046](0046-listener-fixed-shadowing-pause.md)：跟读计时仍由本句 1x 音频时长决定（再加固定 2 秒余量）、不提供用户设置；ADR 0046 决策 3 的 30 秒上限及对应后果由本决策取代，其余决策不变。
+已采纳。本决策补充 [ADR 0046](0046-listener-fixed-shadowing-pause.md)：跟读计时仍由本句 1x 音频时长决定（再加固定 2 秒余量）、不提供用户设置；ADR 0046 决策 3 的 30 秒上限及对应后果由本决策取代，其余决策不变。提示音在系统中断后的音频上下文恢复由 [ADR 0058](0058-phraseweave-cue-context-recovery.md) 补充。
 
 ## 背景
 

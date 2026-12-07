@@ -106,7 +106,7 @@ pnpm phraseweave:generate -- --input outputs/foo.md --title "标题" --slug foo
 ## iOS 限制
 
 - iOS 会挂起后台网页的 JavaScript；锁屏/切到其他应用后，`setTimeout`、`ended`、停顿后的自动重播和“等待确认”都不能可靠运行。
-- 开始/结束提示音由浏览器用 Web Audio 现场合成，需要先点一次播放解锁音频；锁屏/切后台后提示音和计时同样不可靠，回到前台请点“继续”。
+- 开始/结束提示音由浏览器用 Web Audio 现场合成，需要先点一次播放解锁音频；锁屏/切后台或来电会中断音频上下文，回到前台点“继续”会重新激活提示音，不必刷新页面。后台的停顿计时仍不可靠。
 - 本应用在 `visibilitychange` 变为 hidden 时主动暂停并保存进度，回到前台显示“继续”，绝不静默跳到下一句。
 - 播放时会请求 Wake Lock，尽量保持屏幕常亮；如果系统拒绝，可在 iPhone 设置里延长自动锁屏时间。
 - `0.25x–1x` 的保持音高依赖 `preservesPitch`（iOS 17.2+）；旧系统可能变调。
