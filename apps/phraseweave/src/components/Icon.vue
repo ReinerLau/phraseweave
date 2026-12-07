@@ -15,6 +15,7 @@ const props = withDefaults(
       | "back"
       | "chevron"
       | "loop"
+      | "list"
       | "check"
       | "close"
       | "warning";
@@ -36,6 +37,7 @@ const paths: Record<string, string> = {
   back: "M15 5l-7 7 7 7",
   chevron: "M9 6l6 6-6 6",
   loop: "M7 8a5 5 0 0 1 8.5-2.5L18 8m0 0V4m0 4h-4M17 16a5 5 0 0 1-8.5 2.5L6 16m0 0v4m0-4h4",
+  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
   check: "M5 12.5 10 17l9-10",
   close: "M6 6l12 12M18 6 6 18",
   warning: "M12 4 3 20h18L12 4Zm0 6v5m0 3v.5",

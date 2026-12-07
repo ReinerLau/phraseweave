@@ -966,6 +966,134 @@ h3 {
   letter-spacing: 0.04em;
 }
 
+/* Jump list: a scannable index of the current mode's items. */
+.jump-body {
+  min-height: 0;
+}
+
+.jump-note,
+.jump-hint {
+  margin: 0;
+  color: var(--faint);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.jump-hint {
+  margin-top: 2px;
+}
+
+.jump-list {
+  display: grid;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jump-list li {
+  min-width: 0;
+}
+
+.jump-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 11px 8px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.jump-list li:first-child .jump-row {
+  border-top: 0;
+}
+
+.jump-row:hover,
+.jump-row:active {
+  background: var(--bg-soft);
+}
+
+.jump-row.is-current {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.jump-index {
+  flex: none;
+  min-width: 2.4em;
+  padding-top: 1px;
+  color: var(--faint);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.jump-content {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.jump-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.jump-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--bg-soft);
+  font-size: 0.68rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.jump-row.is-current .jump-badge {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.jump-current {
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.jump-english {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.jump-row.is-current .jump-english {
+  color: var(--text);
+}
+
+.jump-empty {
+  margin: 18px 0 0;
+  color: var(--faint);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
 .setting-block {
   margin-top: 10px;
 }
