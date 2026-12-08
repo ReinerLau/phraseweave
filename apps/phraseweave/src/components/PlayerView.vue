@@ -94,10 +94,7 @@ const progressPercent = computed(() =>
 );
 const canNext = computed(() => total.value > 0);
 const isLastItem = computed(() => total.value > 0 && player.currentIndex.value === total.value - 1);
-const roundMessage = computed(
-  () =>
-    `这是最后一句。计入后成为第 ${rounds.value + 1} 轮；计入或不计入都会回到第一句，取消则留在这里。`,
-);
+const nextRound = computed(() => rounds.value + 1);
 
 const loopStatus = computed(() => {
   const state = player.state.value;
@@ -409,12 +406,19 @@ onBeforeUnmount(() => {
     <ConfirmDialog
       :open="showRoundDialog"
       title="计入这一轮？"
-      :message="roundMessage"
       confirm-label="计入本轮"
       alternate-label="不计入"
       @confirm="countRound"
       @alternate="skipRound"
       @cancel="cancelRound"
-    />
+    >
+      <template #body>
+        <p class="round-figure">
+          <span class="round-figure-prefix">第</span>
+          <strong>{{ nextRound }}</strong>
+          <span class="round-figure-unit">轮</span>
+        </p>
+      </template>
+    </ConfirmDialog>
   </div>
 </template>

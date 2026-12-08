@@ -258,6 +258,7 @@ describe("App", () => {
     await wrapper.get('button[aria-label="下一句"]').trigger("click");
     await flushPromises();
     expect(wrapper.get(".modal-card h2").text()).toBe("计入这一轮？");
+    expect(wrapper.get(".round-figure").text().replace(/\s+/g, "")).toBe("第1轮");
     expect(wrapper.get(".progress-copy").text()).toContain("3 / 3");
 
     const cancel = wrapper

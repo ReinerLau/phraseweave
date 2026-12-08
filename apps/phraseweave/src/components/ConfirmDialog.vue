@@ -3,13 +3,13 @@ withDefaults(
   defineProps<{
     open: boolean;
     title: string;
-    message: string;
+    message?: string;
     confirmLabel?: string;
     alternateLabel?: string;
     danger?: boolean;
     busy?: boolean;
   }>(),
-  { confirmLabel: "确认", danger: false, busy: false },
+  { message: "", confirmLabel: "确认", danger: false, busy: false },
 );
 
 const emit = defineEmits<{ confirm: []; alternate: []; cancel: [] }>();
@@ -30,7 +30,9 @@ const emit = defineEmits<{ confirm: []; alternate: []; cancel: [] }>();
         :aria-label="title"
       >
         <h2>{{ title }}</h2>
-        <p>{{ message }}</p>
+        <slot name="body">
+          <p>{{ message }}</p>
+        </slot>
         <div class="modal-actions">
           <button
             type="button"
