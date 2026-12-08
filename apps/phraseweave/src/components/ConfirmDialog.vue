@@ -5,13 +5,14 @@ withDefaults(
     title: string;
     message: string;
     confirmLabel?: string;
+    alternateLabel?: string;
     danger?: boolean;
     busy?: boolean;
   }>(),
   { confirmLabel: "确认", danger: false, busy: false },
 );
 
-const emit = defineEmits<{ confirm: []; cancel: [] }>();
+const emit = defineEmits<{ confirm: []; alternate: []; cancel: [] }>();
 </script>
 
 <template>
@@ -38,6 +39,15 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>();
             @click="emit('cancel')"
           >
             取消
+          </button>
+          <button
+            v-if="alternateLabel"
+            type="button"
+            class="ghost-button"
+            :disabled="busy"
+            @click="emit('alternate')"
+          >
+            {{ alternateLabel }}
           </button>
           <button
             type="button"

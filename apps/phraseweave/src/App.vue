@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
     <ConfirmDialog
       :open="Boolean(pendingDelete)"
       title="删除课程？"
-      :message="`会从本机删除「${pendingDelete?.title ?? ''}」的课程、音频和进度。原始 zip 不受影响。`"
+      :message="`会从本机删除「${pendingDelete?.title ?? ''}」的课程、音频、进度和轮次。原始 zip 不受影响。`"
       confirm-label="删除"
       danger
       :busy="deleting"
@@ -324,7 +324,7 @@ onBeforeUnmount(() => {
     <ConfirmDialog
       :open="confirmingClear"
       title="清空全部数据？"
-      message="会删除本机所有课程、音频和进度，但保留播放设置。此操作不能撤销，请确认已保留课程 zip。"
+      message="会删除本机所有课程、音频、进度和轮次，但保留播放设置。此操作不能撤销，请确认已保留课程 zip。"
       confirm-label="全部清空"
       danger
       :busy="clearing"

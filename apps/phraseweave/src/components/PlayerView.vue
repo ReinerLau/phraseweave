@@ -8,9 +8,17 @@ import { useForegroundReload } from "../composables/useForegroundReload";
 import { useMediaSession } from "../composables/useMediaSession";
 import { useWakeLock } from "../composables/useWakeLock";
 import { itemsForMode } from "../lib/pack";
-import { clampProgress, loadProgress, saveLastMode, saveProgress } from "../lib/progress";
+import {
+  clampProgress,
+  loadProgress,
+  loadRounds,
+  saveLastMode,
+  saveProgress,
+  saveRounds,
+} from "../lib/progress";
 import { useSettings } from "../lib/settings";
 import { getAudioBytes } from "../lib/storage";
+import ConfirmDialog from "./ConfirmDialog.vue";
 import Icon from "./Icon.vue";
 import JumpListSheet from "./JumpListSheet.vue";
 import PlaybackControls from "./PlaybackControls.vue";
@@ -29,6 +37,8 @@ const initialProgress = clampProgress(
 const prefetchedUrls = new Map<string, string>();
 const storageError = ref("");
 const showJumpList = ref(false);
+const rounds = ref(loadRounds(props.lesson.id));
+const showRoundDialog = ref(false);
 
 let suppressSave = false;
 
@@ -83,6 +93,11 @@ const progressPercent = computed(() =>
   total.value > 0 ? ((player.currentIndex.value + 1) / total.value) * 100 : 0,
 );
 const canNext = computed(() => total.value > 0);
+const isLastItem = computed(() => total.value > 0 && player.currentIndex.value === total.value - 1);
+const roundMessage = computed(
+  () =>
+    `这是最后一句。计入后成为第 ${rounds.value + 1} 轮；计入或不计入都会回到第一句，取消则留在这里。`,
+);
 
 const loopStatus = computed(() => {
   const state = player.state.value;
@@ -134,8 +149,34 @@ async function togglePlay() {
   await player.toggle();
 }
 
+function canPromptRound() {
+  return typeof document === "undefined" || document.visibilityState !== "hidden";
+}
+
 async function next() {
+  if (showRoundDialog.value) return;
+  if (isLastItem.value && canPromptRound()) {
+    showJumpList.value = false;
+    showRoundDialog.value = true;
+    return;
+  }
   await player.next();
+}
+
+async function countRound() {
+  showRoundDialog.value = false;
+  rounds.value += 1;
+  saveRounds(props.lesson.id, rounds.value);
+  await player.next();
+}
+
+async function skipRound() {
+  showRoundDialog.value = false;
+  await player.next();
+}
+
+function cancelRound() {
+  showRoundDialog.value = false;
 }
 
 async function previous() {
@@ -306,7 +347,10 @@ onBeforeUnmount(() => {
         class="player-progress"
       >
         <div class="progress-copy">
-          <span>{{ mode === "sentence" ? "完整句" : "全部分句" }}</span>
+          <span>
+            {{ mode === "sentence" ? "完整句" : "全部分句" }}
+            <template v-if="rounds > 0"> · 第 {{ rounds }} 轮</template>
+          </span>
           <span>{{ displayIndex }} / {{ total }}</span>
         </div>
         <div
@@ -360,6 +404,17 @@ onBeforeUnmount(() => {
       :current-index="player.currentIndex.value"
       @close="showJumpList = false"
       @select="jumpTo"
+    />
+
+    <ConfirmDialog
+      :open="showRoundDialog"
+      title="计入这一轮？"
+      :message="roundMessage"
+      confirm-label="计入本轮"
+      alternate-label="不计入"
+      @confirm="countRound"
+      @alternate="skipRound"
+      @cancel="cancelRound"
     />
   </div>
 </template>
