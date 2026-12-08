@@ -59,7 +59,7 @@ const emit = defineEmits<{
 
     <main class="catalog-main">
       <section class="catalog-intro">
-        <h1>用极致重复<br /><em>把每句练成本能</em></h1>
+        <h1>极致重复<br /><em>脱口而出</em></h1>
         <div class="catalog-cta-row">
           <button
             type="button"

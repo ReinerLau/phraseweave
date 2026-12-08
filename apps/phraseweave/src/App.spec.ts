@@ -76,8 +76,8 @@ describe("App", () => {
     await flushPromises();
     await vi.waitFor(() => expect(wrapper.find(".catalog-view").exists()).toBe(true));
     expect(wrapper.get(".brand").text()).toContain("Phraseweave");
-    expect(wrapper.get(".catalog-intro h1").text()).toContain("用极致重复");
-    expect(wrapper.get(".catalog-intro h1").text()).toContain("把每句练成本能");
+    expect(wrapper.get(".catalog-intro h1").text()).toContain("极致重复");
+    expect(wrapper.get(".catalog-intro h1").text()).toContain("脱口而出");
     expect(wrapper.find(".catalog-lead").exists()).toBe(false);
     expect(wrapper.text()).toContain("先导入一个课程包");
     expect(wrapper.text()).toContain("导入课程包");
