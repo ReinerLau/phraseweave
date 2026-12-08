@@ -135,4 +135,97 @@ describe("JumpListSheet", () => {
 
     expect(wrapper.text()).toContain("这门课程没有可跳转的条目");
   });
+
+  it("filters by English text without dropping original numbers", async () => {
+    const wrapper = mountSheet();
+    const input = wrapper.get(".jump-search-input");
+
+    expect(input.attributes("placeholder")).toBe("搜索英文原文");
+    expect(input.attributes("aria-controls")).toBe("jump-list-results");
+    expect(wrapper.find("#jump-list-results").exists()).toBe(true);
+
+    await input.setValue("PLATFORM");
+    await flushPromises();
+
+    expect(wrapper.get(".jump-note").text()).toContain("找到 2 条");
+    expect(wrapper.get(".jump-note").text()).toContain("共 3 条");
+    expect(wrapper.findAll(".jump-row")).toHaveLength(2);
+    expect(wrapper.find('[data-index="0"]').exists()).toBe(false);
+    expect(wrapper.get('[data-index="1"]').text()).toContain("and the platform");
+    expect(wrapper.get('[data-index="2"]').text()).toContain("The morning train");
+  });
+
+  it("selects the original index by click and by Enter", async () => {
+    const clicked = mountSheet();
+    await clicked.get(".jump-search-input").setValue("platform");
+    await flushPromises();
+
+    await clicked.get('[data-index="1"]').trigger("click");
+    expect(clicked.emitted("select")).toEqual([[1]]);
+
+    const entered = mountSheet();
+    const input = entered.get(".jump-search-input");
+    await input.setValue("platform");
+    await flushPromises();
+    await input.trigger("keydown", { key: "Enter" });
+
+    expect(entered.emitted("select")).toEqual([[1]]);
+  });
+
+  it("does not jump on Enter without a query", async () => {
+    const wrapper = mountSheet();
+
+    await wrapper.get(".jump-search-input").trigger("keydown", { key: "Enter" });
+
+    expect(wrapper.emitted("select")).toBeUndefined();
+  });
+
+  it("clears the query and shows a no-match state", async () => {
+    const wrapper = mountSheet();
+    const input = wrapper.get(".jump-search-input");
+
+    await input.setValue("zzz");
+    await flushPromises();
+    expect(wrapper.findAll(".jump-row")).toHaveLength(0);
+    expect(wrapper.text()).toContain("没有找到匹配的句子");
+
+    await wrapper.get('button[aria-label="清除搜索"]').trigger("click");
+    await flushPromises();
+
+    expect(wrapper.findAll(".jump-row")).toHaveLength(3);
+    expect((wrapper.get(".jump-search-input").element as HTMLInputElement).value).toBe("");
+  });
+
+  it("clears the query before Escape closes the sheet", async () => {
+    const wrapper = mountSheet();
+    const input = wrapper.get(".jump-search-input");
+
+    await input.setValue("platform");
+    await flushPromises();
+    await input.trigger("keydown", { key: "Escape" });
+    await flushPromises();
+
+    expect(wrapper.emitted("close")).toBeUndefined();
+    expect((input.element as HTMLInputElement).value).toBe("");
+
+    await input.trigger("keydown", { key: "Escape" });
+    expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  it("resets the query when the sheet is reopened", async () => {
+    const wrapper = mountSheet({ open: false });
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+
+    await wrapper.get(".jump-search-input").setValue("platform");
+    await flushPromises();
+    expect(wrapper.findAll(".jump-row")).toHaveLength(2);
+
+    await wrapper.setProps({ open: false });
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+
+    expect((wrapper.get(".jump-search-input").element as HTMLInputElement).value).toBe("");
+    expect(wrapper.findAll(".jump-row")).toHaveLength(3);
+  });
 });
