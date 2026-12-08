@@ -980,6 +980,11 @@ h3 {
   background: var(--bg-soft);
 }
 
+/* Highlight the rounded field, not the rectangular input inside it. */
+.jump-search:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
 .jump-search-input {
   flex: 1;
   min-width: 0;
@@ -993,6 +998,11 @@ h3 {
   font-size: 1rem;
   -webkit-appearance: none;
   appearance: none;
+}
+
+.jump-search .jump-search-input:focus,
+.jump-search .jump-search-input:focus-visible {
+  outline: none;
 }
 
 .jump-search-input::placeholder {
