@@ -980,10 +980,6 @@ h3 {
   background: var(--bg-soft);
 }
 
-.jump-search:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-}
-
 .jump-search-input {
   flex: 1;
   min-width: 0;
