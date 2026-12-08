@@ -59,9 +59,7 @@ const emit = defineEmits<{
 
     <main class="catalog-main">
       <section class="catalog-intro">
-        <p class="eyebrow">拆句 · Kokoro</p>
-        <h1>一句一句，<br /><em>听进脑子里。</em></h1>
-        <p class="catalog-lead">像学母语一样，大量听、反复跟读，用极致重复把每句练成本能。</p>
+        <h1>用极致重复<br /><em>把每句练成本能</em></h1>
         <div class="catalog-cta-row">
           <button
             type="button"
