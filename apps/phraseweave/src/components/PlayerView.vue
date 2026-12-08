@@ -414,7 +414,19 @@ onBeforeUnmount(() => {
       @cancel="cancelRound"
     >
       <template #body>
-        <p class="round-figure">{{ nextRound }}</p>
+        <p class="round-figure">
+          <span class="round-window">
+            <span class="round-track">
+              <span
+                class="round-cell round-old"
+                aria-hidden="true"
+              >
+                {{ rounds }}
+              </span>
+              <span class="round-cell round-new">{{ nextRound }}</span>
+            </span>
+          </span>
+        </p>
       </template>
     </ConfirmDialog>
   </div>
