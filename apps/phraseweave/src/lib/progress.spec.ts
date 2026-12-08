@@ -9,6 +9,7 @@ import {
   loadLastMode,
   loadProgress,
   loadRounds,
+  resetLessonPractice,
   saveLastLesson,
   saveLastMode,
   saveProgress,
@@ -131,6 +132,20 @@ describe("progress", () => {
 
     clearProgressForLesson("lesson");
     expect(loadRounds("lesson")).toBe(0);
+  });
+
+  it("resets positions and rounds but keeps the last mode", () => {
+    saveProgress("lesson", "sentence", { index: 2, updatedAt: 1 });
+    saveProgress("lesson", "all", { index: 4, updatedAt: 1 });
+    saveRounds("lesson", 3);
+    saveLastMode("lesson", "all");
+
+    resetLessonPractice("lesson");
+
+    expect(loadProgress("lesson", "sentence").index).toBe(0);
+    expect(loadProgress("lesson", "all").index).toBe(0);
+    expect(loadRounds("lesson")).toBe(0);
+    expect(loadLastMode("lesson")).toBe("all");
   });
 
   it("clears round counts with all progress", () => {

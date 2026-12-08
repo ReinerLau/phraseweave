@@ -17,6 +17,7 @@ import {
   clearAllProgress,
   clearProgressForLesson,
   loadLastMode,
+  resetLessonPractice,
   saveLastLesson,
 } from "./lib/progress";
 import { useSettings } from "./lib/settings";
@@ -41,6 +42,8 @@ const showSettings = ref(false);
 const showHelp = ref(false);
 const pendingDelete = ref<Lesson | null>(null);
 const deleting = ref(false);
+const confirmingReset = ref(false);
+const playerResetToken = ref(0);
 const confirmingClear = ref(false);
 const clearing = ref(false);
 const storageUsage = ref("");
@@ -170,6 +173,24 @@ function cancelImportDialog() {
   clearError();
 }
 
+function requestResetCurrentLesson() {
+  if (!currentLesson.value) return;
+  confirmingReset.value = true;
+}
+
+function confirmReset() {
+  const lesson = currentLesson.value;
+  if (!lesson) {
+    confirmingReset.value = false;
+    return;
+  }
+  resetLessonPractice(lesson.id);
+  confirmingReset.value = false;
+  showSettings.value = false;
+  playerResetToken.value += 1;
+  notify(`已重置「${lesson.title}」的轮次和进度。`);
+}
+
 function requestDeleteCurrentLesson() {
   if (!currentLesson.value) return;
   pendingDelete.value = currentLesson.value;
@@ -267,6 +288,7 @@ onBeforeUnmount(() => {
         :key="currentLesson.id"
         :lesson="currentLesson"
         :mode="contentMode"
+        :reset-token="playerResetToken"
         @back="goCatalog"
         @settings="openSettings"
         @help="showHelp = true"
@@ -293,6 +315,7 @@ onBeforeUnmount(() => {
       @close="showSettings = false"
       @update="updateSettings"
       @update:content-mode="changeContentMode"
+      @reset-lesson="requestResetCurrentLesson"
       @delete-lesson="requestDeleteCurrentLesson"
       @clear-data="confirmingClear = true"
     />
@@ -308,6 +331,15 @@ onBeforeUnmount(() => {
       :error="importError"
       @confirm="confirmImport"
       @cancel="cancelImportDialog"
+    />
+
+    <ConfirmDialog
+      :open="confirmingReset"
+      title="重置轮次和进度？"
+      :message="`会把「${currentLesson?.title ?? ''}」的轮次归零，两种模式的进度都回到第一条；课程和音频保留。`"
+      confirm-label="重置"
+      @confirm="confirmReset"
+      @cancel="confirmingReset = false"
     />
 
     <ConfirmDialog

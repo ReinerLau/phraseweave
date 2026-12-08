@@ -157,6 +157,17 @@ export function clearProgressForLesson(lessonId: string) {
   local.removeItem(roundsKey(lessonId));
 }
 
+/** Reset both mode positions and the round count, keeping the last-used mode. */
+export function resetLessonPractice(lessonId: string) {
+  const local = storage();
+  if (!local) return;
+  for (const mode of ["sentence", "all"] as const) {
+    local.removeItem(progressKey(lessonId, mode));
+    local.removeItem(legacyProgressKey(lessonId, mode));
+  }
+  local.removeItem(roundsKey(lessonId));
+}
+
 export function clearAllProgress() {
   const local = storage();
   if (!local) return;

@@ -17,6 +17,7 @@ const emit = defineEmits<{
   close: [];
   update: [patch: Partial<Settings>];
   "update:contentMode": [mode: ContentMode];
+  resetLesson: [];
   deleteLesson: [];
   clearData: [];
 }>();
@@ -245,13 +246,28 @@ function loops(value: number | null) {
             >
               <button
                 type="button"
+                class="ghost-button"
+                @click="emit('resetLesson')"
+              >
+                重置轮次和进度
+              </button>
+              <p class="setting-note">
+                把本课轮次归零，两种模式的进度都回到第一条；课程和音频保留。
+              </p>
+            </div>
+            <div
+              v-if="lessonTitle"
+              class="setting-block"
+            >
+              <button
+                type="button"
                 class="danger-button"
                 @click="emit('deleteLesson')"
               >
                 删除这门课程
               </button>
               <p class="setting-note">
-                只删除本机上的「{{ lessonTitle }}」课程、音频和进度；原始 zip 不受影响。
+                只删除本机上的「{{ lessonTitle }}」课程、音频、进度和轮次；原始 zip 不受影响。
               </p>
             </div>
             <div class="setting-block">

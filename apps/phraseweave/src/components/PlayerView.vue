@@ -24,7 +24,7 @@ import JumpListSheet from "./JumpListSheet.vue";
 import PlaybackControls from "./PlaybackControls.vue";
 import SubtitleCard from "./SubtitleCard.vue";
 
-const props = defineProps<{ lesson: Lesson; mode: ContentMode }>();
+const props = defineProps<{ lesson: Lesson; mode: ContentMode; resetToken?: number }>();
 const emit = defineEmits<{ back: []; settings: []; help: [] }>();
 
 const { settings } = useSettings();
@@ -80,6 +80,17 @@ async function restoreIndex(index: number) {
   suppressSave = false;
   await pending;
 }
+
+watch(
+  () => props.resetToken,
+  async () => {
+    rounds.value = 0;
+    suppressSave = true;
+    const pending = player.setIndex(0, false);
+    suppressSave = false;
+    await pending;
+  },
+);
 
 // iOS can leave Web Audio silent after the app was in the background; a fresh
 // page rebuilds the audio context. The catalog is unaffected.

@@ -6,7 +6,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App.vue";
-import { loadLastMode, loadProgress, loadRounds } from "./lib/progress";
+import { loadLastMode, loadProgress, loadRounds, saveProgress, saveRounds } from "./lib/progress";
 import { resetSettingsForTests, SETTINGS_KEY } from "./lib/settings";
 import { getLesson, putLessonWithAudio, resetStorageForTests } from "./lib/storage";
 import { APP_VERSION } from "./lib/version";
@@ -325,6 +325,43 @@ describe("App", () => {
     await vi.waitFor(() => expect(reopened.find(".player-view").exists()).toBe(true));
     expect(reopened.get(".player-rounds").text().replace(/\s+/g, "")).toBe("第2轮");
     expect(loadRounds("multi")).toBe(2);
+  });
+
+  it("resets the current lesson's rounds and positions from settings", async () => {
+    await putLessonWithAudio(multiLesson, new Map());
+    saveProgress("multi", "sentence", { index: 2, updatedAt: 1 });
+    saveProgress("multi", "all", { index: 1, updatedAt: 1 });
+    saveRounds("multi", 3);
+    window.location.hash = "#/lesson/multi";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+    expect(wrapper.get(".player-rounds").text().replace(/\s+/g, "")).toBe("第3轮");
+
+    await wrapper.get('button[aria-label="设置"]').trigger("click");
+    const resetButton = wrapper
+      .findAll("button")
+      .find((button) => button.text() === "重置轮次和进度");
+    expect(resetButton).toBeDefined();
+    await resetButton!.trigger("click");
+    expect(wrapper.text()).toContain("重置轮次和进度？");
+
+    const confirm = wrapper
+      .findAll(".modal-actions button")
+      .find((button) => button.text() === "重置");
+    expect(confirm).toBeDefined();
+    await confirm!.trigger("click");
+    await flushPromises();
+
+    expect(loadProgress("multi", "sentence").index).toBe(0);
+    expect(loadProgress("multi", "all").index).toBe(0);
+    expect(loadRounds("multi")).toBe(0);
+    await vi.waitFor(() =>
+      expect(wrapper.get(".player-rounds").text().replace(/\s+/g, "")).toBe("第0轮"),
+    );
+    expect(wrapper.get(".progress-copy").text()).toContain("1 / 3");
+    expect(wrapper.find(".sheet-panel").exists()).toBe(false);
   });
 
   it("counts a round for a single-item lesson", async () => {
