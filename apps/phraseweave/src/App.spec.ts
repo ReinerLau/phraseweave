@@ -123,6 +123,7 @@ describe("App", () => {
     await input.setValue(false);
 
     expect(wrapper.find(".player-progress").exists()).toBe(false);
+    expect(wrapper.get(".player-rounds").text().replace(/\s+/g, "")).toBe("第0轮");
     expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toMatchObject({
       showProgress: false,
     });
@@ -313,7 +314,7 @@ describe("App", () => {
 
       expect(loadRounds("multi")).toBe(round);
       await vi.waitFor(() =>
-        expect(wrapper.get(".progress-copy").text()).toContain(`第 ${round} 轮`),
+        expect(wrapper.get(".player-rounds").text().replace(/\s+/g, "")).toBe(`第${round}轮`),
       );
       expect(wrapper.get(".progress-copy").text()).toContain("1 / 3");
     }
@@ -322,7 +323,7 @@ describe("App", () => {
     const reopened = mount(App);
     await flushPromises();
     await vi.waitFor(() => expect(reopened.find(".player-view").exists()).toBe(true));
-    expect(reopened.get(".progress-copy").text()).toContain("第 2 轮");
+    expect(reopened.get(".player-rounds").text().replace(/\s+/g, "")).toBe("第2轮");
     expect(loadRounds("multi")).toBe(2);
   });
 
@@ -348,7 +349,7 @@ describe("App", () => {
     await flushPromises();
 
     expect(loadRounds("single")).toBe(1);
-    expect(wrapper.get(".progress-copy").text()).toContain("第 1 轮");
+    expect(wrapper.get(".player-rounds").text().replace(/\s+/g, "")).toBe("第1轮");
     expect(wrapper.get(".progress-copy").text()).toContain("1 / 1");
   });
 

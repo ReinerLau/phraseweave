@@ -318,6 +318,9 @@ onBeforeUnmount(() => {
       <div class="player-heading">
         <p class="eyebrow">正在听</p>
         <h1>{{ lesson.title }}</h1>
+        <p class="player-rounds">
+          第 <strong>{{ rounds }}</strong> 轮
+        </p>
       </div>
       <div class="header-actions">
         <button
@@ -362,10 +365,7 @@ onBeforeUnmount(() => {
         class="player-progress"
       >
         <div class="progress-copy">
-          <span>
-            {{ mode === "sentence" ? "完整句" : "全部分句" }}
-            <template v-if="rounds > 0"> · 第 {{ rounds }} 轮</template>
-          </span>
+          <span>{{ mode === "sentence" ? "完整句" : "全部分句" }}</span>
           <span>{{ displayIndex }} / {{ total }}</span>
         </div>
         <div
