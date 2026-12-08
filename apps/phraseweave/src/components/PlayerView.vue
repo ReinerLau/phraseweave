@@ -408,16 +408,13 @@ onBeforeUnmount(() => {
       title="计入这一轮？"
       confirm-label="计入本轮"
       alternate-label="不计入"
+      centered
       @confirm="countRound"
       @alternate="skipRound"
       @cancel="cancelRound"
     >
       <template #body>
-        <p class="round-figure">
-          <span class="round-figure-prefix">第</span>
-          <strong>{{ nextRound }}</strong>
-          <span class="round-figure-unit">轮</span>
-        </p>
+        <p class="round-figure">{{ nextRound }}</p>
       </template>
     </ConfirmDialog>
   </div>

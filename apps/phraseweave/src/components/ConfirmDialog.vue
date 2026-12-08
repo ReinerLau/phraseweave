@@ -6,10 +6,11 @@ withDefaults(
     message?: string;
     confirmLabel?: string;
     alternateLabel?: string;
+    centered?: boolean;
     danger?: boolean;
     busy?: boolean;
   }>(),
-  { message: "", confirmLabel: "确认", danger: false, busy: false },
+  { message: "", confirmLabel: "确认", centered: false, danger: false, busy: false },
 );
 
 const emit = defineEmits<{ confirm: []; alternate: []; cancel: [] }>();
@@ -25,6 +26,7 @@ const emit = defineEmits<{ confirm: []; alternate: []; cancel: [] }>();
     >
       <section
         class="modal-card"
+        :class="{ 'is-centered': centered }"
         role="dialog"
         aria-modal="true"
         :aria-label="title"
