@@ -967,6 +967,70 @@ h3 {
 }
 
 /* Jump list: a scannable index of the current mode's items. */
+.jump-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 8px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--faint);
+  background: var(--bg-soft);
+}
+
+.jump-search:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.jump-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  font-size: 1rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.jump-search-input::placeholder {
+  color: var(--faint);
+}
+
+.jump-search-input::-webkit-search-decoration,
+.jump-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.jump-search-clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.jump-search-clear:hover,
+.jump-search-clear:active {
+  color: var(--text);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
 .jump-body {
   min-height: 0;
 }
