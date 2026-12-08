@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
         <p class="eyebrow">正在听</p>
         <h1>{{ lesson.title }}</h1>
         <p class="player-rounds">
-          第 <strong>{{ rounds }}</strong> 轮
+          第 <strong>{{ nextRound }}</strong> 轮
         </p>
       </div>
       <div class="header-actions">
