@@ -257,7 +257,8 @@ describe("App", () => {
 
     await wrapper.get('button[aria-label="下一句"]').trigger("click");
     await flushPromises();
-    expect(wrapper.get(".modal-card h2").text()).toBe("计入这一轮？");
+    expect(wrapper.find(".modal-card h2").exists()).toBe(false);
+    expect(wrapper.get(".modal-card").attributes("aria-label")).toBe("计入轮次");
     expect(wrapper.get(".round-figure").text().trim()).toBe("1");
     expect(wrapper.get(".progress-copy").text()).toContain("3 / 3");
 
@@ -333,7 +334,7 @@ describe("App", () => {
 
     await wrapper.get('button[aria-label="下一句"]').trigger("click");
     await flushPromises();
-    expect(wrapper.get(".modal-card h2").text()).toBe("计入这一轮？");
+    expect(wrapper.get(".round-figure").text().trim()).toBe("1");
 
     const count = wrapper
       .findAll(".modal-actions button")

@@ -405,7 +405,7 @@ onBeforeUnmount(() => {
 
     <ConfirmDialog
       :open="showRoundDialog"
-      title="计入这一轮？"
+      label="计入轮次"
       confirm-label="计入本轮"
       alternate-label="不计入"
       centered

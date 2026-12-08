@@ -2,7 +2,8 @@
 withDefaults(
   defineProps<{
     open: boolean;
-    title: string;
+    title?: string;
+    label?: string;
     message?: string;
     confirmLabel?: string;
     alternateLabel?: string;
@@ -29,9 +30,9 @@ const emit = defineEmits<{ confirm: []; alternate: []; cancel: [] }>();
         :class="{ 'is-centered': centered }"
         role="dialog"
         aria-modal="true"
-        :aria-label="title"
+        :aria-label="label || title || '确认'"
       >
-        <h2>{{ title }}</h2>
+        <h2 v-if="title">{{ title }}</h2>
         <slot name="body">
           <p>{{ message }}</p>
         </slot>
