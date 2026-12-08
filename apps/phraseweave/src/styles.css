@@ -1346,6 +1346,21 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
+.round-digits {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.round-column {
+  flex: none;
+  width: 1ch;
+}
+
+.round-column.is-leading {
+  overflow: hidden;
+}
+
 .round-window {
   display: block;
   height: 1em;
@@ -1370,6 +1385,10 @@ h3 {
   .round-track {
     animation: round-roll 420ms cubic-bezier(0.4, 0, 0.2, 1) 120ms both;
   }
+
+  .round-column.is-leading {
+    animation: round-column-open 420ms cubic-bezier(0.4, 0, 0.2, 1) 120ms both;
+  }
 }
 
 @keyframes round-roll {
@@ -1378,6 +1397,15 @@ h3 {
   }
   to {
     transform: translateY(-1em);
+  }
+}
+
+@keyframes round-column-open {
+  from {
+    width: 0;
+  }
+  to {
+    width: 1ch;
   }
 }
 

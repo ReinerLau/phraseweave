@@ -95,6 +95,24 @@ const progressPercent = computed(() =>
 const canNext = computed(() => total.value > 0);
 const isLastItem = computed(() => total.value > 0 && player.currentIndex.value === total.value - 1);
 const nextRound = computed(() => rounds.value + 1);
+const roundColumns = computed(() => {
+  const previous = String(rounds.value);
+  const next = String(nextRound.value);
+  const length = Math.max(previous.length, next.length);
+  const previousDigits = previous.padStart(length, " ");
+  const nextDigits = next.padStart(length, " ");
+  return Array.from({ length }, (_, index) => {
+    const oldDigit = (previousDigits[index] ?? "").trim();
+    const newDigit = (nextDigits[index] ?? "").trim();
+    return {
+      key: `${index}-${oldDigit}-${newDigit}`,
+      old: oldDigit,
+      next: newDigit,
+      leading: oldDigit === "" && newDigit !== "",
+      rolling: oldDigit !== newDigit,
+    };
+  });
+});
 
 const loopStatus = computed(() => {
   const state = player.state.value;
@@ -415,17 +433,34 @@ onBeforeUnmount(() => {
     >
       <template #body>
         <p class="round-figure">
-          <span class="round-window">
-            <span class="round-track">
-              <span
-                class="round-cell round-old"
-                aria-hidden="true"
-              >
-                {{ rounds }}
+          <span
+            class="round-digits"
+            aria-hidden="true"
+          >
+            <span
+              v-for="column in roundColumns"
+              :key="column.key"
+              class="round-column"
+              :class="{ 'is-leading': column.leading }"
+            >
+              <span class="round-window">
+                <span
+                  v-if="column.rolling"
+                  class="round-track"
+                >
+                  <span class="round-cell round-old">{{ column.old }}</span>
+                  <span class="round-cell round-new">{{ column.next }}</span>
+                </span>
+                <span
+                  v-else
+                  class="round-cell round-new"
+                >
+                  {{ column.next }}
+                </span>
               </span>
-              <span class="round-cell round-new">{{ nextRound }}</span>
             </span>
           </span>
+          <span class="visually-hidden">{{ nextRound }}</span>
         </p>
       </template>
     </ConfirmDialog>

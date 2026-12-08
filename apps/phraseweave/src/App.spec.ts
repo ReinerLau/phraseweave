@@ -351,4 +351,55 @@ describe("App", () => {
     expect(wrapper.get(".progress-copy").text()).toContain("第 1 轮");
     expect(wrapper.get(".progress-copy").text()).toContain("1 / 1");
   });
+
+  it("rolls each two-digit column independently", async () => {
+    localStorage.setItem("phraseweave-rounds-v1:multi", "9");
+    await putLessonWithAudio(multiLesson, new Map());
+    window.location.hash = "#/lesson/multi";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    await wrapper.get('button[aria-label="句子列表"]').trigger("click");
+    await wrapper.findAll(".jump-row")[2].trigger("click");
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".jump-sheet").exists()).toBe(false));
+    await wrapper.get('button[aria-label="下一句"]').trigger("click");
+    await flushPromises();
+
+    const columns = wrapper.findAll(".round-column");
+    expect(columns).toHaveLength(2);
+    expect(columns[0].classes()).toContain("is-leading");
+    expect(columns[0].find(".round-old").text()).toBe("");
+    expect(columns[0].find(".round-new").text()).toBe("1");
+    expect(columns[1].classes()).not.toContain("is-leading");
+    expect(columns[1].find(".round-old").text()).toBe("9");
+    expect(columns[1].find(".round-new").text()).toBe("0");
+  });
+
+  it("keeps unchanged digits still", async () => {
+    localStorage.setItem("phraseweave-rounds-v1:multi", "10");
+    await putLessonWithAudio(multiLesson, new Map());
+    window.location.hash = "#/lesson/multi";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    await wrapper.get('button[aria-label="句子列表"]').trigger("click");
+    await wrapper.findAll(".jump-row")[2].trigger("click");
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".jump-sheet").exists()).toBe(false));
+    await wrapper.get('button[aria-label="下一句"]').trigger("click");
+    await flushPromises();
+
+    const columns = wrapper.findAll(".round-column");
+    expect(columns).toHaveLength(2);
+    expect(columns[0].findAll(".round-track")).toHaveLength(0);
+    expect(columns[0].get(".round-new").text()).toBe("1");
+    expect(columns[1].findAll(".round-track")).toHaveLength(1);
+    expect(columns[1].get(".round-old").text()).toBe("0");
+    expect(columns[1].get(".round-new").text()).toBe("1");
+  });
 });
