@@ -327,11 +327,8 @@ onBeforeUnmount(() => {
         />
       </button>
       <div class="player-heading">
-        <p class="eyebrow">正在听</p>
+        <p class="eyebrow player-rounds">第 {{ nextRound }} 轮</p>
         <h1>{{ lesson.title }}</h1>
-        <p class="player-rounds">
-          第 <strong>{{ nextRound }}</strong> 轮
-        </p>
       </div>
       <div class="header-actions">
         <button

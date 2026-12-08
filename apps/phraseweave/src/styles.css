@@ -577,18 +577,6 @@ h3 {
   white-space: nowrap;
 }
 
-.player-rounds {
-  margin: 4px 0 0;
-  color: var(--faint);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.player-rounds strong {
-  color: var(--accent);
-  font-weight: 700;
-}
-
 .player-main {
   display: flex;
   flex: 1;
