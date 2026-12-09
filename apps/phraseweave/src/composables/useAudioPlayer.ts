@@ -15,6 +15,7 @@ export interface AudioLike extends EventTarget {
   currentTime: number;
   readonly duration: number;
   paused: boolean;
+  readonly ended: boolean;
   playbackRate: number;
   preservesPitch?: boolean;
   loop: boolean;
@@ -40,6 +41,17 @@ const SHADOW_EXTRA_MS = 2_000;
 const LEAD_IN_MS = 500;
 const TAIL_MS = 500;
 
+/** How often the playing state checks that the media element is really moving. */
+const WATCHDOG_INTERVAL_MS = 500;
+/** Give a real `ended` event a moment to arrive before synthesizing one. */
+const END_GRACE_MS = 1_000;
+/** A playhead frozen this long means the element is wedged, not paused. */
+const STALL_MS = 2_000;
+/** How long sound may be wanted without progress before the UI stops lying. */
+const GIVE_UP_MS = 8_000;
+/** A play() promise older than this never settles; stop waiting for it. */
+const PLAY_PENDING_MS = 2_000;
+
 export function useAudioPlayer(options: UseAudioPlayerOptions) {
   const audio: AudioLike = options.audioFactory?.() ?? (new Audio() as unknown as AudioLike);
   audio.preload = "auto";
@@ -61,9 +73,19 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
 
   let gapTimer: ReturnType<typeof setTimeout> | undefined;
   let gapTicker: ReturnType<typeof setInterval> | undefined;
+  let phaseDeadline = 0;
   let currentUrl: string | undefined;
   let loadToken = 0;
   let playToken = 0;
+
+  let watchdogTimer: ReturnType<typeof setInterval> | undefined;
+  let endedSeenAt = 0;
+  let stuckSince = 0;
+  let recovering = false;
+  let playPendingAt = 0;
+  let playRequestId = 0;
+  let lastPosition = -1;
+  let lastProgressAt = 0;
 
   function revokeUrl() {
     if (currentUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
@@ -98,6 +120,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     playToken += 1;
     clearGap();
     audio.pause();
+    resetWatchdogState();
     error.value = message;
     state.value = "error";
   }
@@ -126,6 +149,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     const token = ++loadToken;
     clearGap();
     playToken += 1;
+    resetWatchdogState();
     audio.pause();
     audio.loop = false;
     duration.value = 0;
@@ -167,6 +191,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     error.value = "";
     pausedByVisibility.value = false;
     const token = ++playToken;
+    resetWatchdogState();
     state.value = "playing";
     applyPlaybackSettings();
     try {
@@ -182,15 +207,173 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
       // Safari can reject an early seek; the default start position is still safe.
     }
     try {
-      await audio.play();
+      await requestPlay();
     } catch (cause) {
       if (token !== playToken) return;
-      const notAllowed =
-        typeof DOMException !== "undefined" &&
-        cause instanceof DOMException &&
-        cause.name === "NotAllowedError";
+      // A play() superseded by pause/stop/seek aborts on its own; not a failure.
+      if (errorName(cause) === "AbortError") return;
+      const notAllowed = errorName(cause) === "NotAllowedError";
       const message = notAllowed ? "请点击播放按钮以启用声音。" : "音频播放失败，请重试。";
       fail(message);
+    }
+  }
+
+  /**
+   * Ask the element to play and remember whether the promise is still pending.
+   * WebKit occasionally never settles play(); treating a stale attempt as hung
+   * keeps the watchdog from waiting on it forever.
+   */
+  function requestPlay(): Promise<void> {
+    const id = ++playRequestId;
+    playPendingAt = Date.now();
+    let pending: Promise<void>;
+    try {
+      pending = Promise.resolve(audio.play());
+    } catch (cause) {
+      pending = Promise.reject(cause);
+    }
+    return pending.then(
+      () => {
+        if (id === playRequestId) playPendingAt = 0;
+      },
+      (cause) => {
+        if (id === playRequestId) playPendingAt = 0;
+        throw cause;
+      },
+    );
+  }
+
+  function playIsPending() {
+    return playPendingAt !== 0 && Date.now() - playPendingAt < PLAY_PENDING_MS;
+  }
+
+  function errorName(cause: unknown): string {
+    if (typeof cause !== "object" || cause === null || !("name" in cause)) return "";
+    return String((cause as { name: unknown }).name);
+  }
+
+  function stopWatchdog() {
+    if (watchdogTimer !== undefined) {
+      clearInterval(watchdogTimer);
+      watchdogTimer = undefined;
+    }
+  }
+
+  function startWatchdog() {
+    if (watchdogTimer !== undefined) return;
+    watchdogTimer = setInterval(checkPlayback, WATCHDOG_INTERVAL_MS);
+  }
+
+  function resetWatchdogState() {
+    endedSeenAt = 0;
+    stuckSince = 0;
+    playPendingAt = 0;
+    lastPosition = -1;
+    lastProgressAt = 0;
+  }
+
+  /** Mark the start of a silent stretch; returns how long it has lasted. */
+  function markStuck(now = Date.now()) {
+    if (stuckSince === 0) stuckSince = now;
+    return now - stuckSince;
+  }
+
+  /**
+   * While the loop wants sound, verify that the media element is really moving.
+   * iOS can silently pause it (screen lock, interruption, a wedged pipeline) or
+   * drop the final `ended` event; neither produces an error, so without this
+   * check the player would stay "playing" with no sound and no next cycle.
+   */
+  function checkPlayback() {
+    if (state.value !== "playing" || recovering || playIsPending()) return;
+
+    const seconds = duration.value;
+    const nearEnd = Number.isFinite(seconds) && seconds > 0 && audio.currentTime >= seconds - 0.05;
+    // `ended` alone is not enough: a stale flag from the previous read must not
+    // end the new one, so require the element to also be stopped at the end.
+    if (nearEnd || (audio.ended && audio.paused)) {
+      if (!audio.paused) {
+        // Still moving through the last fraction of a second; a real end is
+        // imminent. Give up only if it stays frozen while claiming to play.
+        if (markStuck() >= GIVE_UP_MS) giveUpOnPlayback();
+        return;
+      }
+      if (endedSeenAt === 0) {
+        // A normal end pauses first and fires `ended` right after; wait for it.
+        endedSeenAt = Date.now();
+        return;
+      }
+      if (Date.now() - endedSeenAt < END_GRACE_MS) return;
+      endedSeenAt = 0;
+      // The event never came. End the cycle ourselves so the loop continues.
+      handleCycleEnd();
+      return;
+    }
+    endedSeenAt = 0;
+
+    const now = Date.now();
+    if (audio.paused) {
+      if (markStuck(now) >= GIVE_UP_MS) giveUpOnPlayback();
+      else recoverPlayback();
+      return;
+    }
+
+    if (audio.currentTime > lastPosition + 0.001) {
+      lastPosition = audio.currentTime;
+      lastProgressAt = now;
+      stuckSince = 0;
+      return;
+    }
+    if (now - lastProgressAt >= STALL_MS) {
+      lastProgressAt = now;
+      if (markStuck(now) >= GIVE_UP_MS) giveUpOnPlayback();
+      else recoverPlayback();
+    }
+  }
+
+  function giveUpOnPlayback() {
+    // The platform keeps refusing. Report the pause instead of lying that the
+    // read is still running; one tap on play rebuilds it.
+    stopWatchdog();
+    state.value = "paused";
+    error.value = "播放被系统暂停，请点播放键继续。";
+  }
+
+  /**
+   * Restart the current read the same way a manual pause + play does. A wedged
+   * iOS media element only comes back after the pipeline is rebuilt this way;
+   * retrying play() alone can resolve while staying silent.
+   *
+   * The attempt is deliberately not awaited: WebKit can return a play() promise
+   * that never settles, and waiting on it would block every later attempt.
+   */
+  function recoverPlayback() {
+    if (state.value !== "playing" || recovering) return;
+    recovering = true;
+    const token = playToken;
+    try {
+      try {
+        audio.pause();
+      } catch {
+        // Pausing a detached element is harmless.
+      }
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // Safari can reject an early seek; playback still restarts from the start.
+      }
+      lastPosition = -1;
+      lastProgressAt = Date.now();
+      applyPlaybackSettings();
+      const attempt = requestPlay();
+      void attempt
+        .catch(() => undefined) // A rejection is just another failed attempt.
+        .finally(() => {
+          // A pause/stop/switch while play() was settling wins over the recovery.
+          if (token !== playToken && state.value !== "playing") audio.pause();
+        });
+    } finally {
+      recovering = false;
     }
   }
 
@@ -199,21 +382,29 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     gapPhase.value = phase;
     const ms = Math.max(0, Math.round(durationMs));
     gapRemainingMs.value = ms;
-    if (ms <= 0) {
+    phaseDeadline = Date.now() + ms;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      stopGapTimers();
+      gapRemainingMs.value = 0;
       done();
+    };
+    if (ms <= 0) {
+      finish();
       return;
     }
     gapTimer = setTimeout(() => {
       gapTimer = undefined;
-      if (gapTicker !== undefined) {
-        clearInterval(gapTicker);
-        gapTicker = undefined;
-      }
-      gapRemainingMs.value = 0;
-      done();
+      finish();
     }, ms);
+    // Count down from the deadline instead of by ticks: if iOS throttles or
+    // suspends timers for a while, the phase still ends as soon as it resumes.
     gapTicker = setInterval(() => {
-      gapRemainingMs.value = Math.max(0, gapRemainingMs.value - 100);
+      const remaining = Math.max(0, phaseDeadline - Date.now());
+      gapRemainingMs.value = remaining;
+      if (remaining <= 0) finish();
     }, 100);
   }
 
@@ -258,6 +449,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
   function handleCycleEnd() {
     if (state.value !== "playing") return;
     audio.pause();
+    resetWatchdogState();
     loopCount.value += 1;
     const max = settings().maxLoops;
     if (max !== null && loopCount.value >= max) {
@@ -272,6 +464,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     playToken += 1;
     clearGap();
     audio.pause();
+    resetWatchdogState();
     if (state.value === "playing" || state.value === "waiting") {
       state.value = "paused";
     }
@@ -318,6 +511,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     playToken += 1;
     clearGap();
     audio.pause();
+    resetWatchdogState();
     state.value = "idle";
   }
 
@@ -363,6 +557,17 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     },
   );
 
+  // The watchdog only runs while sound is wanted; every other state (gap,
+  // pause, error) is either timer-driven or deliberately silent.
+  watch(
+    state,
+    (value) => {
+      if (value === "playing") startWatchdog();
+      else stopWatchdog();
+    },
+    { flush: "sync" },
+  );
+
   onScopeDispose(() => {
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -370,6 +575,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     audio.removeEventListener("loadedmetadata", onLoadedMetadata);
     audio.removeEventListener("ended", onEnded);
     audio.removeEventListener("error", onAudioError);
+    stopWatchdog();
     clearGap();
     try {
       cue.dispose();
