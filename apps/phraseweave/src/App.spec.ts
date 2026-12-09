@@ -6,7 +6,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App.vue";
-import { loadLastMode, loadProgress } from "./lib/progress";
+import { loadLastMode, loadProgress, loadRounds, saveProgress, saveRounds } from "./lib/progress";
 import { resetSettingsForTests, SETTINGS_KEY } from "./lib/settings";
 import { getLesson, putLessonWithAudio, resetStorageForTests } from "./lib/storage";
 import { APP_VERSION } from "./lib/version";
@@ -76,6 +76,9 @@ describe("App", () => {
     await flushPromises();
     await vi.waitFor(() => expect(wrapper.find(".catalog-view").exists()).toBe(true));
     expect(wrapper.get(".brand").text()).toContain("Phraseweave");
+    expect(wrapper.get(".catalog-intro h1").text()).toContain("极致重复");
+    expect(wrapper.get(".catalog-intro h1").text()).toContain("脱口而出");
+    expect(wrapper.find(".catalog-lead").exists()).toBe(false);
     expect(wrapper.text()).toContain("先导入一个课程包");
     expect(wrapper.text()).toContain("导入课程包");
     expect(wrapper.text()).not.toContain("正在读取本地课程");
@@ -120,6 +123,7 @@ describe("App", () => {
     await input.setValue(false);
 
     expect(wrapper.find(".player-progress").exists()).toBe(false);
+    expect(wrapper.get(".player-rounds").text().replace(/\s+/g, "")).toBe("第1轮");
     expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toMatchObject({
       showProgress: false,
     });
@@ -231,5 +235,209 @@ describe("App", () => {
     await vi.waitFor(() => expect(wrapper.find(".jump-sheet").exists()).toBe(false));
     expect(wrapper.get(".progress-copy").text()).toContain("1 / 3");
     expect(loadProgress("multi", "sentence").index).toBe(0);
+  });
+
+  it("prompts for a round at the last sentence and can cancel or skip", async () => {
+    await putLessonWithAudio(multiLesson, new Map());
+    window.location.hash = "#/lesson/multi";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    await wrapper.get('button[aria-label="下一句"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.find(".modal-card").exists()).toBe(false);
+    expect(wrapper.get(".progress-copy").text()).toContain("2 / 3");
+
+    await wrapper.get('button[aria-label="句子列表"]').trigger("click");
+    await wrapper.findAll(".jump-row")[2].trigger("click");
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".jump-sheet").exists()).toBe(false));
+    expect(wrapper.get(".progress-copy").text()).toContain("3 / 3");
+
+    await wrapper.get('button[aria-label="下一句"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.find(".modal-card h2").exists()).toBe(false);
+    expect(wrapper.get(".modal-card").attributes("aria-label")).toBe("计入轮次");
+    expect(wrapper.get(".round-old").text()).toBe("0");
+    expect(wrapper.get(".round-new").text()).toBe("1");
+    expect(wrapper.get(".progress-copy").text()).toContain("3 / 3");
+
+    const cancel = wrapper
+      .findAll(".modal-actions button")
+      .find((button) => button.text() === "取消");
+    expect(cancel).toBeDefined();
+    await cancel!.trigger("click");
+    await flushPromises();
+    expect(wrapper.find(".modal-card").exists()).toBe(false);
+    expect(wrapper.get(".progress-copy").text()).toContain("3 / 3");
+    expect(loadRounds("multi")).toBe(0);
+
+    await wrapper.get('button[aria-label="下一句"]').trigger("click");
+    await flushPromises();
+    const skip = wrapper
+      .findAll(".modal-actions button")
+      .find((button) => button.text() === "不计入");
+    expect(skip).toBeDefined();
+    await skip!.trigger("click");
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".modal-card").exists()).toBe(false));
+    expect(wrapper.get(".progress-copy").text()).toContain("1 / 3");
+    expect(loadRounds("multi")).toBe(0);
+  });
+
+  it("counts a confirmed round and remembers it per lesson", async () => {
+    await putLessonWithAudio(multiLesson, new Map());
+    window.location.hash = "#/lesson/multi";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    for (const round of [1, 2]) {
+      await wrapper.get('button[aria-label="句子列表"]').trigger("click");
+      await wrapper.findAll(".jump-row")[2].trigger("click");
+      await flushPromises();
+      await vi.waitFor(() => expect(wrapper.find(".jump-sheet").exists()).toBe(false));
+
+      await wrapper.get('button[aria-label="下一句"]').trigger("click");
+      await flushPromises();
+      expect(wrapper.get(".round-old").text()).toBe(String(round - 1));
+      expect(wrapper.get(".round-new").text()).toBe(String(round));
+      const count = wrapper
+        .findAll(".modal-actions button")
+        .find((button) => button.text() === "计入本轮");
+      expect(count).toBeDefined();
+      await count!.trigger("click");
+      await flushPromises();
+
+      expect(loadRounds("multi")).toBe(round);
+      await vi.waitFor(() =>
+        expect(wrapper.get(".player-rounds").text().replace(/\s+/g, "")).toBe(`第${round + 1}轮`),
+      );
+      expect(wrapper.get(".progress-copy").text()).toContain("1 / 3");
+    }
+
+    wrapper.unmount();
+    const reopened = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(reopened.find(".player-view").exists()).toBe(true));
+    expect(reopened.get(".player-rounds").text().replace(/\s+/g, "")).toBe("第3轮");
+    expect(loadRounds("multi")).toBe(2);
+  });
+
+  it("resets the current lesson's rounds and positions from settings", async () => {
+    await putLessonWithAudio(multiLesson, new Map());
+    saveProgress("multi", "sentence", { index: 2, updatedAt: 1 });
+    saveProgress("multi", "all", { index: 1, updatedAt: 1 });
+    saveRounds("multi", 3);
+    window.location.hash = "#/lesson/multi";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+    expect(wrapper.get(".player-rounds").text().replace(/\s+/g, "")).toBe("第4轮");
+
+    await wrapper.get('button[aria-label="设置"]').trigger("click");
+    const resetButton = wrapper
+      .findAll("button")
+      .find((button) => button.text() === "重置轮次和进度");
+    expect(resetButton).toBeDefined();
+    await resetButton!.trigger("click");
+    expect(wrapper.text()).toContain("重置轮次和进度？");
+
+    const confirm = wrapper
+      .findAll(".modal-actions button")
+      .find((button) => button.text() === "重置");
+    expect(confirm).toBeDefined();
+    await confirm!.trigger("click");
+    await flushPromises();
+
+    expect(loadProgress("multi", "sentence").index).toBe(0);
+    expect(loadProgress("multi", "all").index).toBe(0);
+    expect(loadRounds("multi")).toBe(0);
+    await vi.waitFor(() =>
+      expect(wrapper.get(".player-rounds").text().replace(/\s+/g, "")).toBe("第1轮"),
+    );
+    expect(wrapper.get(".progress-copy").text()).toContain("1 / 3");
+    expect(wrapper.find(".sheet-panel").exists()).toBe(false);
+  });
+
+  it("counts a round for a single-item lesson", async () => {
+    const singleLesson = { ...lesson, id: "single", title: "单句课程" };
+    await putLessonWithAudio(singleLesson, new Map());
+    window.location.hash = "#/lesson/single";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    await wrapper.get('button[aria-label="下一句"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.get(".round-old").text()).toBe("0");
+    expect(wrapper.get(".round-new").text()).toBe("1");
+
+    const count = wrapper
+      .findAll(".modal-actions button")
+      .find((button) => button.text() === "计入本轮");
+    expect(count).toBeDefined();
+    await count!.trigger("click");
+    await flushPromises();
+
+    expect(loadRounds("single")).toBe(1);
+    expect(wrapper.get(".player-rounds").text().replace(/\s+/g, "")).toBe("第2轮");
+    expect(wrapper.get(".progress-copy").text()).toContain("1 / 1");
+  });
+
+  it("rolls each two-digit column independently", async () => {
+    localStorage.setItem("phraseweave-rounds-v1:multi", "9");
+    await putLessonWithAudio(multiLesson, new Map());
+    window.location.hash = "#/lesson/multi";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    await wrapper.get('button[aria-label="句子列表"]').trigger("click");
+    await wrapper.findAll(".jump-row")[2].trigger("click");
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".jump-sheet").exists()).toBe(false));
+    await wrapper.get('button[aria-label="下一句"]').trigger("click");
+    await flushPromises();
+
+    const columns = wrapper.findAll(".round-column");
+    expect(columns).toHaveLength(2);
+    expect(columns[0].classes()).toContain("is-leading");
+    expect(columns[0].find(".round-old").text()).toBe("");
+    expect(columns[0].find(".round-new").text()).toBe("1");
+    expect(columns[1].classes()).not.toContain("is-leading");
+    expect(columns[1].find(".round-old").text()).toBe("9");
+    expect(columns[1].find(".round-new").text()).toBe("0");
+  });
+
+  it("keeps unchanged digits still", async () => {
+    localStorage.setItem("phraseweave-rounds-v1:multi", "10");
+    await putLessonWithAudio(multiLesson, new Map());
+    window.location.hash = "#/lesson/multi";
+
+    const wrapper = mount(App);
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".player-view").exists()).toBe(true));
+
+    await wrapper.get('button[aria-label="句子列表"]').trigger("click");
+    await wrapper.findAll(".jump-row")[2].trigger("click");
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.find(".jump-sheet").exists()).toBe(false));
+    await wrapper.get('button[aria-label="下一句"]').trigger("click");
+    await flushPromises();
+
+    const columns = wrapper.findAll(".round-column");
+    expect(columns).toHaveLength(2);
+    expect(columns[0].findAll(".round-track")).toHaveLength(0);
+    expect(columns[0].get(".round-new").text()).toBe("1");
+    expect(columns[1].findAll(".round-track")).toHaveLength(1);
+    expect(columns[1].get(".round-old").text()).toBe("0");
+    expect(columns[1].get(".round-new").text()).toBe("1");
   });
 });

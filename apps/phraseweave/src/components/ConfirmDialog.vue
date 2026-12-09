@@ -2,16 +2,19 @@
 withDefaults(
   defineProps<{
     open: boolean;
-    title: string;
-    message: string;
+    title?: string;
+    label?: string;
+    message?: string;
     confirmLabel?: string;
+    alternateLabel?: string;
+    centered?: boolean;
     danger?: boolean;
     busy?: boolean;
   }>(),
-  { confirmLabel: "确认", danger: false, busy: false },
+  { message: "", confirmLabel: "确认", centered: false, danger: false, busy: false },
 );
 
-const emit = defineEmits<{ confirm: []; cancel: [] }>();
+const emit = defineEmits<{ confirm: []; alternate: []; cancel: [] }>();
 </script>
 
 <template>
@@ -24,12 +27,15 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>();
     >
       <section
         class="modal-card"
+        :class="{ 'is-centered': centered }"
         role="dialog"
         aria-modal="true"
-        :aria-label="title"
+        :aria-label="label || title || '确认'"
       >
-        <h2>{{ title }}</h2>
-        <p>{{ message }}</p>
+        <h2 v-if="title">{{ title }}</h2>
+        <slot name="body">
+          <p>{{ message }}</p>
+        </slot>
         <div class="modal-actions">
           <button
             type="button"
@@ -38,6 +44,15 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>();
             @click="emit('cancel')"
           >
             取消
+          </button>
+          <button
+            v-if="alternateLabel"
+            type="button"
+            class="ghost-button"
+            :disabled="busy"
+            @click="emit('alternate')"
+          >
+            {{ alternateLabel }}
           </button>
           <button
             type="button"

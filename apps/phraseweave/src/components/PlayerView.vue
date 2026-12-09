@@ -8,15 +8,23 @@ import { useForegroundReload } from "../composables/useForegroundReload";
 import { useMediaSession } from "../composables/useMediaSession";
 import { useWakeLock } from "../composables/useWakeLock";
 import { itemsForMode } from "../lib/pack";
-import { clampProgress, loadProgress, saveLastMode, saveProgress } from "../lib/progress";
+import {
+  clampProgress,
+  loadProgress,
+  loadRounds,
+  saveLastMode,
+  saveProgress,
+  saveRounds,
+} from "../lib/progress";
 import { useSettings } from "../lib/settings";
 import { getAudioBytes } from "../lib/storage";
+import ConfirmDialog from "./ConfirmDialog.vue";
 import Icon from "./Icon.vue";
 import JumpListSheet from "./JumpListSheet.vue";
 import PlaybackControls from "./PlaybackControls.vue";
 import SubtitleCard from "./SubtitleCard.vue";
 
-const props = defineProps<{ lesson: Lesson; mode: ContentMode }>();
+const props = defineProps<{ lesson: Lesson; mode: ContentMode; resetToken?: number }>();
 const emit = defineEmits<{ back: []; settings: []; help: [] }>();
 
 const { settings } = useSettings();
@@ -29,6 +37,8 @@ const initialProgress = clampProgress(
 const prefetchedUrls = new Map<string, string>();
 const storageError = ref("");
 const showJumpList = ref(false);
+const rounds = ref(loadRounds(props.lesson.id));
+const showRoundDialog = ref(false);
 
 let suppressSave = false;
 
@@ -71,6 +81,17 @@ async function restoreIndex(index: number) {
   await pending;
 }
 
+watch(
+  () => props.resetToken,
+  async () => {
+    rounds.value = 0;
+    suppressSave = true;
+    const pending = player.setIndex(0, false);
+    suppressSave = false;
+    await pending;
+  },
+);
+
 // iOS can leave Web Audio silent after the app was in the background; a fresh
 // page rebuilds the audio context. The catalog is unaffected.
 useForegroundReload({
@@ -83,6 +104,26 @@ const progressPercent = computed(() =>
   total.value > 0 ? ((player.currentIndex.value + 1) / total.value) * 100 : 0,
 );
 const canNext = computed(() => total.value > 0);
+const isLastItem = computed(() => total.value > 0 && player.currentIndex.value === total.value - 1);
+const nextRound = computed(() => rounds.value + 1);
+const roundColumns = computed(() => {
+  const previous = String(rounds.value);
+  const next = String(nextRound.value);
+  const length = Math.max(previous.length, next.length);
+  const previousDigits = previous.padStart(length, " ");
+  const nextDigits = next.padStart(length, " ");
+  return Array.from({ length }, (_, index) => {
+    const oldDigit = (previousDigits[index] ?? "").trim();
+    const newDigit = (nextDigits[index] ?? "").trim();
+    return {
+      key: `${index}-${oldDigit}-${newDigit}`,
+      old: oldDigit,
+      next: newDigit,
+      leading: oldDigit === "" && newDigit !== "",
+      rolling: oldDigit !== newDigit,
+    };
+  });
+});
 
 const loopStatus = computed(() => {
   const state = player.state.value;
@@ -134,8 +175,34 @@ async function togglePlay() {
   await player.toggle();
 }
 
+function canPromptRound() {
+  return typeof document === "undefined" || document.visibilityState !== "hidden";
+}
+
 async function next() {
+  if (showRoundDialog.value) return;
+  if (isLastItem.value && canPromptRound()) {
+    showJumpList.value = false;
+    showRoundDialog.value = true;
+    return;
+  }
   await player.next();
+}
+
+async function countRound() {
+  showRoundDialog.value = false;
+  rounds.value += 1;
+  saveRounds(props.lesson.id, rounds.value);
+  await player.next();
+}
+
+async function skipRound() {
+  showRoundDialog.value = false;
+  await player.next();
+}
+
+function cancelRound() {
+  showRoundDialog.value = false;
 }
 
 async function previous() {
@@ -260,7 +327,7 @@ onBeforeUnmount(() => {
         />
       </button>
       <div class="player-heading">
-        <p class="eyebrow">正在听</p>
+        <p class="eyebrow player-rounds">第 {{ nextRound }} 轮</p>
         <h1>{{ lesson.title }}</h1>
       </div>
       <div class="header-actions">
@@ -361,5 +428,49 @@ onBeforeUnmount(() => {
       @close="showJumpList = false"
       @select="jumpTo"
     />
+
+    <ConfirmDialog
+      :open="showRoundDialog"
+      label="计入轮次"
+      confirm-label="计入本轮"
+      alternate-label="不计入"
+      centered
+      @confirm="countRound"
+      @alternate="skipRound"
+      @cancel="cancelRound"
+    >
+      <template #body>
+        <p class="round-figure">
+          <span
+            class="round-digits"
+            aria-hidden="true"
+          >
+            <span
+              v-for="column in roundColumns"
+              :key="column.key"
+              class="round-column"
+              :class="{ 'is-leading': column.leading }"
+            >
+              <span class="round-window">
+                <span
+                  v-if="column.rolling"
+                  class="round-track"
+                >
+                  <span class="round-cell round-old">{{ column.old }}</span>
+                  <span class="round-cell round-new">{{ column.next }}</span>
+                </span>
+                <span
+                  v-else
+                  class="round-cell round-new"
+                >
+                  {{ column.next }}
+                </span>
+              </span>
+            </span>
+          </span>
+          <span class="visually-hidden">{{ nextRound }}</span>
+        </p>
+      </template>
+    </ConfirmDialog>
   </div>
 </template>

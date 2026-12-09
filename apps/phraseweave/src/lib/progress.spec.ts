@@ -8,9 +8,12 @@ import {
   loadLastLesson,
   loadLastMode,
   loadProgress,
+  loadRounds,
+  resetLessonPractice,
   saveLastLesson,
   saveLastMode,
   saveProgress,
+  saveRounds,
 } from "./progress";
 
 beforeEach(() => {
@@ -120,6 +123,44 @@ describe("progress", () => {
     expect(localStorage.getItem("phraseweave-listener-progress-v1:one:all")).toBeNull();
     expect(localStorage.getItem("phraseweave-listener-last-mode-v1:one")).toBeNull();
     expect(localStorage.getItem("phraseweave-progress-v1:one:sentence")).toBeNull();
+  });
+
+  it("stores and clears the per-lesson round count", () => {
+    expect(loadRounds("lesson")).toBe(0);
+    saveRounds("lesson", 2);
+    expect(loadRounds("lesson")).toBe(2);
+
+    clearProgressForLesson("lesson");
+    expect(loadRounds("lesson")).toBe(0);
+  });
+
+  it("resets positions and rounds but keeps the last mode", () => {
+    saveProgress("lesson", "sentence", { index: 2, updatedAt: 1 });
+    saveProgress("lesson", "all", { index: 4, updatedAt: 1 });
+    saveRounds("lesson", 3);
+    saveLastMode("lesson", "all");
+
+    resetLessonPractice("lesson");
+
+    expect(loadProgress("lesson", "sentence").index).toBe(0);
+    expect(loadProgress("lesson", "all").index).toBe(0);
+    expect(loadRounds("lesson")).toBe(0);
+    expect(loadLastMode("lesson")).toBe("all");
+  });
+
+  it("clears round counts with all progress", () => {
+    saveRounds("one", 3);
+    saveRounds("two", 1);
+
+    clearAllProgress();
+
+    expect(loadRounds("one")).toBe(0);
+    expect(loadRounds("two")).toBe(0);
+  });
+
+  it("treats malformed round values as zero", () => {
+    localStorage.setItem("phraseweave-rounds-v1:lesson", "not-a-number");
+    expect(loadRounds("lesson")).toBe(0);
   });
 
   it("handles broken JSON", () => {

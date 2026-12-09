@@ -5,6 +5,7 @@ import { isContentMode } from "./types";
 const PROGRESS_PREFIX = "phraseweave-progress-v1";
 const LAST_LESSON_KEY = "phraseweave-last-lesson-v1";
 const LAST_MODE_PREFIX = "phraseweave-last-mode-v1";
+const ROUNDS_PREFIX = "phraseweave-rounds-v1";
 
 const LEGACY_PROGRESS_PREFIX = "phraseweave-listener-progress-v1";
 const LEGACY_LAST_LESSON_KEY = "phraseweave-listener-last-lesson-v1";
@@ -54,6 +55,26 @@ export function clampProgress(progress: ModeProgress, itemCount: number): ModePr
 
 export function progressKey(lessonId: string, mode: ContentMode) {
   return `${PROGRESS_PREFIX}:${lessonId}:${mode}`;
+}
+
+function roundsKey(lessonId: string) {
+  return `${ROUNDS_PREFIX}:${lessonId}`;
+}
+
+/** Manual per-lesson round count. A missing or malformed value counts as zero. */
+export function loadRounds(lessonId: string): number {
+  const raw = storage()?.getItem(roundsKey(lessonId));
+  if (raw === null || raw === undefined) return 0;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+export function saveRounds(lessonId: string, rounds: number) {
+  try {
+    storage()?.setItem(roundsKey(lessonId), String(Math.max(0, Math.floor(rounds))));
+  } catch {
+    // Ignore storage failures; the count still updates for this session.
+  }
 }
 
 function legacyProgressKey(lessonId: string, mode: ContentMode) {
@@ -133,6 +154,18 @@ export function clearProgressForLesson(lessonId: string) {
   }
   local.removeItem(`${LAST_MODE_PREFIX}:${lessonId}`);
   local.removeItem(`${LEGACY_LAST_MODE_PREFIX}:${lessonId}`);
+  local.removeItem(roundsKey(lessonId));
+}
+
+/** Reset both mode positions and the round count, keeping the last-used mode. */
+export function resetLessonPractice(lessonId: string) {
+  const local = storage();
+  if (!local) return;
+  for (const mode of ["sentence", "all"] as const) {
+    local.removeItem(progressKey(lessonId, mode));
+    local.removeItem(legacyProgressKey(lessonId, mode));
+  }
+  local.removeItem(roundsKey(lessonId));
 }
 
 export function clearAllProgress() {
@@ -143,6 +176,7 @@ export function clearAllProgress() {
     if (
       key?.startsWith(PROGRESS_PREFIX) ||
       key?.startsWith(LAST_MODE_PREFIX) ||
+      key?.startsWith(ROUNDS_PREFIX) ||
       key?.startsWith(LEGACY_PROGRESS_PREFIX) ||
       key?.startsWith(LEGACY_LAST_MODE_PREFIX)
     ) {
