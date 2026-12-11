@@ -39,7 +39,7 @@ export function normalizeSettings(value: unknown): Settings {
   const maxLoops =
     maxLoopsRaw === null || maxLoopsRaw === undefined
       ? null
-      : [3, 5, 10].includes(Number(maxLoopsRaw))
+      : [1, 3, 5, 10].includes(Number(maxLoopsRaw))
         ? Number(maxLoopsRaw)
         : null;
 

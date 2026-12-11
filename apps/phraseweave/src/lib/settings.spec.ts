@@ -36,6 +36,12 @@ describe("settings", () => {
     expect(settings.autoPlayNext).toBe(false);
   });
 
+  it("accepts every finite loop preset", () => {
+    for (const maxLoops of [1, 3, 5, 10]) {
+      expect(normalizeSettings({ maxLoops }).maxLoops).toBe(maxLoops);
+    }
+  });
+
   it("drops the legacy intervalMs preference", () => {
     const settings = normalizeSettings({ intervalMs: 4000, rate: 0.5 });
 

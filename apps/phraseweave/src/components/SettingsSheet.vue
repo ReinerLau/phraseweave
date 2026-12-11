@@ -24,6 +24,7 @@ const emit = defineEmits<{
 
 const loopOptions: Array<{ value: number | null; label: string }> = [
   { value: null, label: "∞" },
+  { value: 1, label: "1 遍" },
   { value: 3, label: "3 遍" },
   { value: 5, label: "5 遍" },
   { value: 10, label: "10 遍" },
