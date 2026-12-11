@@ -34,6 +34,13 @@ export interface UseAudioPlayerOptions {
   audioFactory?: () => AudioLike;
   cueFactory?: () => ShadowCue;
   onIndexChange?: (index: number) => void;
+  /**
+   * Called after the final gap of a finite loop, before the player advances to
+   * the next item. Return true to take over: the player keeps the current item
+   * and stays in `waiting`, so the caller can finish the decision (for example
+   * a round confirmation) and move on itself.
+   */
+  onAutoAdvance?: (nextIndex: number) => boolean;
 }
 
 const FALLBACK_PAUSE_MS = 1_500;
@@ -416,7 +423,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     }
   }
 
-  function scheduleGap() {
+  function scheduleGap(after: "repeat" | "advance") {
     clearGap();
     state.value = "waiting";
     const shadowMs = nextGapMs();
@@ -431,7 +438,15 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
             runPhase("tail", TAIL_MS, () => {
               gapPhase.value = null;
               gapRemainingMs.value = 0;
-              void startPlayback();
+              if (after === "repeat") {
+                void startPlayback();
+                return;
+              }
+              const list = items.value;
+              if (!list.length) return;
+              const nextIndex = (currentIndex.value + 1) % list.length;
+              if (options.onAutoAdvance?.(nextIndex) === true) return;
+              void goToIndex(nextIndex, true);
             });
           });
         });
@@ -452,12 +467,9 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     resetWatchdogState();
     loopCount.value += 1;
     const max = settings().maxLoops;
-    if (max !== null && loopCount.value >= max) {
-      clearGap();
-      state.value = "waiting";
-      return;
-    }
-    scheduleGap();
+    // A finite loop still gives its final read the normal shadowing window,
+    // then moves on instead of stopping for a confirmation.
+    scheduleGap(max === null || loopCount.value < max ? "repeat" : "advance");
   }
 
   function pause() {
