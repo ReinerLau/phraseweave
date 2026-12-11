@@ -12,12 +12,15 @@ import { useAudioPlayer } from "./useAudioPlayer";
 const LEAD_IN_MS = 500;
 const TAIL_MS = 500;
 const SHADOW_EXTRA_MS = 2_000;
+const WATCHDOG_INTERVAL_MS = 500;
+const END_GRACE_MS = 1_000;
 
 class FakeAudio extends EventTarget implements AudioLike {
   src = "";
   currentTime = 0;
   duration = 10;
   paused = true;
+  ended = false;
   playbackRate = 1;
   preservesPitch = true;
   loop = false;
@@ -61,10 +64,12 @@ describe("useAudioPlayer", () => {
   let settings: Settings;
   let player: ReturnType<typeof useAudioPlayer>;
   let indexChanges: number[];
+  let autoAdvance: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     vi.useFakeTimers();
     indexChanges = [];
+    autoAdvance = vi.fn(() => false);
     settings = reactive({ ...DEFAULT_SETTINGS });
     audio = new FakeAudio();
     cue = new FakeCue();
@@ -77,6 +82,7 @@ describe("useAudioPlayer", () => {
         audioFactory: () => audio,
         cueFactory: () => cue,
         onIndexChange: (index) => indexChanges.push(index),
+        onAutoAdvance: (index) => Boolean(autoAdvance(index)),
       });
     });
     await player.setIndex(0, false);
@@ -225,13 +231,16 @@ describe("useAudioPlayer", () => {
     expect(audio.src).toBe("blob:test/b");
     expect(cue.stop).toHaveBeenCalled();
 
+    // Pause before jumping ahead: the fake element never advances its own
+    // playhead, and without a pause the recovery watchdog would restart it.
+    player.pause();
     await vi.advanceTimersByTimeAsync(20_000);
     expect(cue.play).toHaveBeenCalledTimes(1);
     expect(player.currentIndex.value).toBe(1);
     expect(audio.play).toHaveBeenCalledTimes(2);
   });
 
-  it("stops after the maximum number of loops without cues or advancing", async () => {
+  it("advances to the next item after the maximum number of loops", async () => {
     settings.maxLoops = 2;
     await player.play();
     audio.dispatch("ended");
@@ -239,17 +248,94 @@ describe("useAudioPlayer", () => {
       LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
     );
     expect(player.state.value).toBe("playing");
+    expect(player.loopCount.value).toBe(1);
     expect(cue.play).toHaveBeenCalledTimes(2);
+    expect(player.currentIndex.value).toBe(0);
 
     audio.dispatch("ended");
+    // The final read still gets the full shadowing window before moving on.
     expect(player.state.value).toBe("waiting");
-    expect(player.gapPhase.value).toBeNull();
+    expect(player.gapPhase.value).toBe("lead-in");
     expect(player.loopCount.value).toBe(2);
 
-    await vi.advanceTimersByTimeAsync(20_000);
-    expect(audio.play).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(
+      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
+    );
+    expect(cue.play).toHaveBeenCalledTimes(4);
+    expect(autoAdvance).toHaveBeenLastCalledWith(1);
+    expect(player.currentIndex.value).toBe(1);
+    expect(audio.src).toBe("blob:test/b");
+    expect(player.state.value).toBe("playing");
+    expect(player.loopCount.value).toBe(0);
+    expect(audio.play).toHaveBeenCalledTimes(3);
+    expect(indexChanges).toEqual([1]);
+  });
+
+  it("wraps to the first item after the last item reaches the loop limit", async () => {
+    settings.maxLoops = 1;
+    await player.setIndex(2, false);
+    indexChanges.length = 0;
+    await player.play();
+
+    audio.dispatch("ended");
+    await vi.advanceTimersByTimeAsync(
+      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
+    );
+    expect(autoAdvance).toHaveBeenLastCalledWith(0);
     expect(player.currentIndex.value).toBe(0);
-    expect(cue.play).toHaveBeenCalledTimes(2);
+    expect(player.state.value).toBe("playing");
+    expect(indexChanges).toEqual([0]);
+  });
+
+  it("holds the item in place when the caller takes over the advance", async () => {
+    autoAdvance.mockReturnValue(true);
+    settings.maxLoops = 1;
+    await player.play();
+
+    audio.dispatch("ended");
+    await vi.advanceTimersByTimeAsync(
+      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
+    );
+    expect(autoAdvance).toHaveBeenCalledWith(1);
+    expect(player.currentIndex.value).toBe(0);
+    expect(player.state.value).toBe("waiting");
+    expect(player.gapPhase.value).toBeNull();
+    expect(player.loopCount.value).toBe(1);
+    expect(audio.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps playing an auto-advanced item even when manual next would not", async () => {
+    settings.autoPlayNext = false;
+    settings.maxLoops = 1;
+    await player.play();
+
+    audio.dispatch("ended");
+    await vi.advanceTimersByTimeAsync(
+      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
+    );
+    expect(player.currentIndex.value).toBe(1);
+    expect(player.state.value).toBe("playing");
+    expect(audio.play).toHaveBeenCalledTimes(2);
+  });
+
+  it("cancels the pending advance when paused during the final gap", async () => {
+    settings.maxLoops = 1;
+    await player.play();
+    audio.dispatch("ended");
+
+    player.pause();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(player.state.value).toBe("paused");
+    expect(player.currentIndex.value).toBe(0);
+    expect(autoAdvance).not.toHaveBeenCalled();
+
+    await player.play();
+    audio.dispatch("ended");
+    await vi.advanceTimersByTimeAsync(
+      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
+    );
+    expect(player.currentIndex.value).toBe(1);
+    expect(autoAdvance).toHaveBeenCalledWith(1);
   });
 
   it("keeps looping when the cue sound throws", async () => {
@@ -265,6 +351,83 @@ describe("useAudioPlayer", () => {
     expect(player.state.value).toBe("playing");
     expect(audio.play).toHaveBeenCalledTimes(2);
     expect(cue.play).toHaveBeenCalledTimes(2);
+  });
+
+  it("restarts the same read when the OS silently pauses the element", async () => {
+    await player.play();
+    expect(audio.play).toHaveBeenCalledTimes(1);
+
+    // iOS pauses the element behind our back: no "ended", no error event.
+    audio.paused = true;
+    await vi.advanceTimersByTimeAsync(WATCHDOG_INTERVAL_MS);
+
+    expect(player.state.value).toBe("playing");
+    expect(audio.paused).toBe(false);
+    expect(audio.play).toHaveBeenCalledTimes(2);
+    expect(player.currentIndex.value).toBe(0);
+  });
+
+  it("leaves a read that is still moving alone", async () => {
+    await player.play();
+    audio.currentTime = 2;
+    await vi.advanceTimersByTimeAsync(WATCHDOG_INTERVAL_MS);
+    expect(audio.play).toHaveBeenCalledTimes(1);
+    expect(player.state.value).toBe("playing");
+  });
+
+  it("ends the cycle when the ended event never arrives", async () => {
+    audio.duration = 10;
+    audio.dispatch("loadedmetadata");
+    await player.play();
+
+    // The playhead reached the end and the element paused, but WebKit never
+    // delivered "ended".
+    audio.currentTime = 10;
+    audio.paused = true;
+    audio.ended = true;
+    await vi.advanceTimersByTimeAsync(WATCHDOG_INTERVAL_MS);
+    expect(player.state.value).toBe("playing");
+    expect(player.loopCount.value).toBe(0);
+
+    await vi.advanceTimersByTimeAsync(END_GRACE_MS);
+    expect(player.loopCount.value).toBe(1);
+    expect(player.state.value).toBe("waiting");
+    expect(player.gapPhase.value).toBe("lead-in");
+    expect(cue.play).not.toHaveBeenCalled();
+  });
+
+  it("does not mistake a normal end for an interruption", async () => {
+    await player.play();
+    audio.dispatch("ended");
+
+    await vi.advanceTimersByTimeAsync(WATCHDOG_INTERVAL_MS);
+    expect(player.state.value).toBe("waiting");
+    expect(audio.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a pause instead of faking playback when restarts keep failing", async () => {
+    await player.play();
+    audio.play.mockRejectedValue(Object.assign(new Error("blocked"), { name: "NotAllowedError" }));
+    audio.paused = true;
+
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(player.state.value).toBe("paused");
+    expect(player.error.value).toContain("系统暂停");
+  });
+
+  it("catches up a gap phase after timers were suspended", async () => {
+    await player.play();
+    audio.dispatch("ended");
+    expect(player.gapPhase.value).toBe("lead-in");
+
+    // The page was frozen far longer than the lead-in, but its timers did not
+    // run; the next tick must end the phase instead of waiting again.
+    vi.setSystemTime(Date.now() + 5_000);
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(player.gapPhase.value).toBe("cue-start");
+    expect(cue.play).toHaveBeenCalledWith("start");
   });
 
   it("advances only when next is requested", async () => {

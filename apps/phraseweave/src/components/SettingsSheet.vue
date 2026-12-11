@@ -24,6 +24,7 @@ const emit = defineEmits<{
 
 const loopOptions: Array<{ value: number | null; label: string }> = [
   { value: null, label: "∞" },
+  { value: 1, label: "1 遍" },
   { value: 3, label: "3 遍" },
   { value: 5, label: "5 遍" },
   { value: 10, label: "10 遍" },
@@ -148,7 +149,9 @@ function loops(value: number | null) {
                 </button>
               </div>
             </div>
-            <p class="setting-note">达到上限只会停下等待确认，不会自动切到下一句。</p>
+            <p class="setting-note">
+              达到上限会先走完本遍跟读停顿，再自动切到下一句；最后一句会弹轮次确认，确认后回到第一句。
+            </p>
           </section>
 
           <section class="setting-group">

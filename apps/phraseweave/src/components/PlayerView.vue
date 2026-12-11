@@ -39,6 +39,7 @@ const storageError = ref("");
 const showJumpList = ref(false);
 const rounds = ref(loadRounds(props.lesson.id));
 const showRoundDialog = ref(false);
+const roundDialogSource = ref<"manual" | "limit">("manual");
 
 let suppressSave = false;
 
@@ -66,6 +67,13 @@ const player = useAudioPlayer({
   onIndexChange: (index) => {
     if (suppressSave) return;
     save(index);
+  },
+  onAutoAdvance: () => {
+    // Only the loop through the last item marks a finished round. A hidden page
+    // wraps silently and does not count, matching the manual next-track rule.
+    if (!isLastItem.value || !canPromptRound()) return false;
+    openRoundDialog("limit");
+    return true;
   },
 });
 
@@ -125,12 +133,16 @@ const roundColumns = computed(() => {
   });
 });
 
+const atLoopLimit = computed(
+  () => settings.maxLoops !== null && player.loopCount.value >= settings.maxLoops,
+);
+
 const loopStatus = computed(() => {
   const state = player.state.value;
   if (state === "playing") return `第 ${player.loopCount.value + 1} 遍`;
   if (state === "waiting") {
-    if (settings.maxLoops !== null && player.loopCount.value >= settings.maxLoops) {
-      return `已循环 ${player.loopCount.value} 遍，等待确认`;
+    if (atLoopLimit.value && player.gapPhase.value === null) {
+      return `已循环 ${player.loopCount.value} 遍，等待确认轮次`;
     }
     const seconds = (player.gapRemainingMs.value / 1000).toFixed(1);
     switch (player.gapPhase.value) {
@@ -143,7 +155,7 @@ const loopStatus = computed(() => {
       case "cue-end":
         return "跟读结束";
       case "tail":
-        return `准备下一遍 · ${seconds}s`;
+        return atLoopLimit.value ? `准备下一句 · ${seconds}s` : `准备下一遍 · ${seconds}s`;
       default:
         return `${seconds}s 后重播`;
     }
@@ -182,11 +194,16 @@ function canPromptRound() {
 async function next() {
   if (showRoundDialog.value) return;
   if (isLastItem.value && canPromptRound()) {
-    showJumpList.value = false;
-    showRoundDialog.value = true;
+    openRoundDialog("manual");
     return;
   }
   await player.next();
+}
+
+function openRoundDialog(source: "manual" | "limit") {
+  showJumpList.value = false;
+  roundDialogSource.value = source;
+  showRoundDialog.value = true;
 }
 
 async function countRound() {
@@ -203,6 +220,10 @@ async function skipRound() {
 
 function cancelRound() {
   showRoundDialog.value = false;
+  if (roundDialogSource.value !== "limit") return;
+  // The finite-loop limit stopped the player on the last item; "cancel" means
+  // keep practising it, so replay it with a fresh count for the next round.
+  void player.setIndex(player.currentIndex.value, true);
 }
 
 async function previous() {
