@@ -146,16 +146,12 @@ const loopStatus = computed(() => {
     }
     const seconds = (player.gapRemainingMs.value / 1000).toFixed(1);
     switch (player.gapPhase.value) {
-      case "lead-in":
-        return `准备跟读 · ${seconds}s`;
       case "cue-start":
         return "开始跟读";
       case "shadow":
         return `跟读中 · 还剩 ${seconds}s`;
       case "cue-end":
         return "跟读结束";
-      case "tail":
-        return atLoopLimit.value ? `准备下一句 · ${seconds}s` : `准备下一遍 · ${seconds}s`;
       default:
         return `${seconds}s 后重播`;
     }

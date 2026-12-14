@@ -2,7 +2,7 @@
 
 ## 状态
 
-已采纳。本决策取代 [ADR 0057](0057-phraseweave-shadowing-cues.md) 决策 5、6 中“达到循环次数上限时取消未触发的阶段并等待确认”的部分，五段节奏与提示音本身不变；同时把 [ADR 0062](0062-phraseweave-manual-rounds.md) 的轮次确认从“只在最后一条手动点下一句”扩展到“有限循环读满最后一条也自动弹出”，ADR 0062 的其余决策不变。
+已采纳。本决策取代 [ADR 0057](0057-phraseweave-shadowing-cues.md) 决策 5、6 中“达到循环次数上限时取消未触发的阶段并等待确认”的部分，五段节奏与提示音本身不变（五段节奏已由 [ADR 0065](0065-phraseweave-drop-shadowing-lead-in-and-tail.md) 改为三段，本决策决策 1、7 中的“五段”与首尾静音措辞随之失效）；同时把 [ADR 0062](0062-phraseweave-manual-rounds.md) 的轮次确认从“只在最后一条手动点下一句”扩展到“有限循环读满最后一条也自动弹出”，ADR 0062 的其余决策不变。
 
 ## 背景
 

@@ -9,8 +9,6 @@ import { CUE_MS } from "../lib/cue";
 import { DEFAULT_SETTINGS } from "../lib/types";
 import { useAudioPlayer } from "./useAudioPlayer";
 
-const LEAD_IN_MS = 500;
-const TAIL_MS = 500;
 const SHADOW_EXTRA_MS = 2_000;
 const WATCHDOG_INTERVAL_MS = 500;
 const END_GRACE_MS = 1_000;
@@ -103,20 +101,15 @@ describe("useAudioPlayer", () => {
     audio.dispatch("ended");
     expect(player.loopCount.value).toBe(1);
     expect(player.state.value).toBe("waiting");
-    expect(player.gapPhase.value).toBe("lead-in");
-    expect(player.gapRemainingMs.value).toBe(LEAD_IN_MS);
-    expect(cue.play).not.toHaveBeenCalled();
-
-    await vi.advanceTimersByTimeAsync(200);
-    expect(player.gapRemainingMs.value).toBe(300);
-
-    await vi.advanceTimersByTimeAsync(300);
-    expect(cue.play).toHaveBeenCalledTimes(1);
-    expect(cue.play).toHaveBeenLastCalledWith("start");
     expect(player.gapPhase.value).toBe("cue-start");
     expect(player.gapRemainingMs.value).toBe(CUE_MS);
+    expect(cue.play).toHaveBeenCalledTimes(1);
+    expect(cue.play).toHaveBeenLastCalledWith("start");
 
-    await vi.advanceTimersByTimeAsync(CUE_MS);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(player.gapRemainingMs.value).toBe(CUE_MS - 200);
+
+    await vi.advanceTimersByTimeAsync(CUE_MS - 200);
     expect(player.gapPhase.value).toBe("shadow");
     expect(player.gapRemainingMs.value).toBe(1500 + SHADOW_EXTRA_MS);
 
@@ -126,10 +119,6 @@ describe("useAudioPlayer", () => {
     expect(player.gapPhase.value).toBe("cue-end");
 
     await vi.advanceTimersByTimeAsync(CUE_MS);
-    expect(player.gapPhase.value).toBe("tail");
-    expect(player.gapRemainingMs.value).toBe(TAIL_MS);
-
-    await vi.advanceTimersByTimeAsync(TAIL_MS);
     expect(player.state.value).toBe("playing");
     expect(player.gapPhase.value).toBeNull();
     expect(audio.play).toHaveBeenCalledTimes(2);
@@ -145,9 +134,9 @@ describe("useAudioPlayer", () => {
     expect(audio.playbackRate).toBe(0.25);
 
     audio.dispatch("ended");
-    expect(player.gapPhase.value).toBe("lead-in");
+    expect(player.gapPhase.value).toBe("cue-start");
 
-    await vi.advanceTimersByTimeAsync(LEAD_IN_MS + CUE_MS);
+    await vi.advanceTimersByTimeAsync(CUE_MS);
     expect(player.gapPhase.value).toBe("shadow");
     expect(player.gapRemainingMs.value).toBe(4000 + SHADOW_EXTRA_MS);
 
@@ -161,7 +150,7 @@ describe("useAudioPlayer", () => {
 
     await player.play();
     audio.dispatch("ended");
-    await vi.advanceTimersByTimeAsync(LEAD_IN_MS + CUE_MS);
+    await vi.advanceTimersByTimeAsync(CUE_MS);
     expect(player.gapPhase.value).toBe("shadow");
     expect(player.gapRemainingMs.value).toBe(60_000 + SHADOW_EXTRA_MS);
 
@@ -183,12 +172,14 @@ describe("useAudioPlayer", () => {
     audio.dispatch("ended");
     expect(player.state.value).toBe("waiting");
     expect(player.loopCount.value).toBe(1);
-    expect(player.gapPhase.value).toBe("lead-in");
+    expect(player.gapPhase.value).toBe("cue-start");
   });
 
-  it("cancels the start cue when paused during the lead-in", async () => {
+  it("stops the cue cycle when paused right after the read", async () => {
     await player.play();
     audio.dispatch("ended");
+    expect(player.gapPhase.value).toBe("cue-start");
+    expect(cue.play).toHaveBeenCalledTimes(1);
 
     player.pause();
     expect(player.state.value).toBe("paused");
@@ -197,14 +188,14 @@ describe("useAudioPlayer", () => {
     expect(cue.stop).toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(cue.play).not.toHaveBeenCalled();
+    expect(cue.play).toHaveBeenCalledTimes(1);
     expect(audio.play).toHaveBeenCalledTimes(1);
   });
 
   it("cancels the end cue when paused during shadowing and replays on play", async () => {
     await player.play();
     audio.dispatch("ended");
-    await vi.advanceTimersByTimeAsync(LEAD_IN_MS + CUE_MS);
+    await vi.advanceTimersByTimeAsync(CUE_MS);
     expect(player.gapPhase.value).toBe("shadow");
 
     player.pause();
@@ -223,7 +214,7 @@ describe("useAudioPlayer", () => {
   it("cancels pending cues when moving to the next item", async () => {
     await player.play();
     audio.dispatch("ended");
-    await vi.advanceTimersByTimeAsync(LEAD_IN_MS + CUE_MS);
+    await vi.advanceTimersByTimeAsync(CUE_MS);
     expect(player.gapPhase.value).toBe("shadow");
 
     await player.next();
@@ -244,9 +235,7 @@ describe("useAudioPlayer", () => {
     settings.maxLoops = 2;
     await player.play();
     audio.dispatch("ended");
-    await vi.advanceTimersByTimeAsync(
-      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
-    );
+    await vi.advanceTimersByTimeAsync(CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS);
     expect(player.state.value).toBe("playing");
     expect(player.loopCount.value).toBe(1);
     expect(cue.play).toHaveBeenCalledTimes(2);
@@ -255,12 +244,10 @@ describe("useAudioPlayer", () => {
     audio.dispatch("ended");
     // The final read still gets the full shadowing window before moving on.
     expect(player.state.value).toBe("waiting");
-    expect(player.gapPhase.value).toBe("lead-in");
+    expect(player.gapPhase.value).toBe("cue-start");
     expect(player.loopCount.value).toBe(2);
 
-    await vi.advanceTimersByTimeAsync(
-      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
-    );
+    await vi.advanceTimersByTimeAsync(CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS);
     expect(cue.play).toHaveBeenCalledTimes(4);
     expect(autoAdvance).toHaveBeenLastCalledWith(1);
     expect(player.currentIndex.value).toBe(1);
@@ -278,9 +265,7 @@ describe("useAudioPlayer", () => {
     await player.play();
 
     audio.dispatch("ended");
-    await vi.advanceTimersByTimeAsync(
-      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
-    );
+    await vi.advanceTimersByTimeAsync(CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS);
     expect(autoAdvance).toHaveBeenLastCalledWith(0);
     expect(player.currentIndex.value).toBe(0);
     expect(player.state.value).toBe("playing");
@@ -293,9 +278,7 @@ describe("useAudioPlayer", () => {
     await player.play();
 
     audio.dispatch("ended");
-    await vi.advanceTimersByTimeAsync(
-      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
-    );
+    await vi.advanceTimersByTimeAsync(CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS);
     expect(autoAdvance).toHaveBeenCalledWith(1);
     expect(player.currentIndex.value).toBe(0);
     expect(player.state.value).toBe("waiting");
@@ -310,9 +293,7 @@ describe("useAudioPlayer", () => {
     await player.play();
 
     audio.dispatch("ended");
-    await vi.advanceTimersByTimeAsync(
-      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
-    );
+    await vi.advanceTimersByTimeAsync(CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS);
     expect(player.currentIndex.value).toBe(1);
     expect(player.state.value).toBe("playing");
     expect(audio.play).toHaveBeenCalledTimes(2);
@@ -331,9 +312,7 @@ describe("useAudioPlayer", () => {
 
     await player.play();
     audio.dispatch("ended");
-    await vi.advanceTimersByTimeAsync(
-      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
-    );
+    await vi.advanceTimersByTimeAsync(CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS);
     expect(player.currentIndex.value).toBe(1);
     expect(autoAdvance).toHaveBeenCalledWith(1);
   });
@@ -345,9 +324,7 @@ describe("useAudioPlayer", () => {
 
     await player.play();
     audio.dispatch("ended");
-    await vi.advanceTimersByTimeAsync(
-      LEAD_IN_MS + CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS + TAIL_MS,
-    );
+    await vi.advanceTimersByTimeAsync(CUE_MS + 1500 + SHADOW_EXTRA_MS + CUE_MS);
     expect(player.state.value).toBe("playing");
     expect(audio.play).toHaveBeenCalledTimes(2);
     expect(cue.play).toHaveBeenCalledTimes(2);
@@ -392,8 +369,8 @@ describe("useAudioPlayer", () => {
     await vi.advanceTimersByTimeAsync(END_GRACE_MS);
     expect(player.loopCount.value).toBe(1);
     expect(player.state.value).toBe("waiting");
-    expect(player.gapPhase.value).toBe("lead-in");
-    expect(cue.play).not.toHaveBeenCalled();
+    expect(player.gapPhase.value).toBe("cue-start");
+    expect(cue.play).toHaveBeenCalledWith("start");
   });
 
   it("does not mistake a normal end for an interruption", async () => {
@@ -419,15 +396,15 @@ describe("useAudioPlayer", () => {
   it("catches up a gap phase after timers were suspended", async () => {
     await player.play();
     audio.dispatch("ended");
-    expect(player.gapPhase.value).toBe("lead-in");
+    expect(player.gapPhase.value).toBe("cue-start");
+    expect(cue.play).toHaveBeenCalledWith("start");
 
-    // The page was frozen far longer than the lead-in, but its timers did not
-    // run; the next tick must end the phase instead of waiting again.
+    // The page was frozen far longer than the cue, but its timers did not
+    // run; the next tick must move on instead of waiting again.
     vi.setSystemTime(Date.now() + 5_000);
     await vi.advanceTimersByTimeAsync(100);
 
-    expect(player.gapPhase.value).toBe("cue-start");
-    expect(cue.play).toHaveBeenCalledWith("start");
+    expect(player.gapPhase.value).toBe("shadow");
   });
 
   it("advances only when next is requested", async () => {

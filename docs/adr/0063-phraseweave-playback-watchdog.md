@@ -2,7 +2,7 @@
 
 ## 状态
 
-已采纳。补充 [ADR 0059](0059-phraseweave-reload-on-foreground.md) 遗留的「没有切后台也会停止」场景；不改变 [ADR 0057](0057-phraseweave-shadowing-cues.md) 的五段节奏与提示音，也不改变切后台整页重载的策略。
+已采纳。补充 [ADR 0059](0059-phraseweave-reload-on-foreground.md) 遗留的「没有切后台也会停止」场景；不改变 [ADR 0057](0057-phraseweave-shadowing-cues.md) 的提示音与跟读停顿，也不改变切后台整页重载的策略（停顿段数已由 [ADR 0065](0065-phraseweave-drop-shadowing-lead-in-and-tail.md) 从五段改为三段）。
 
 ## 背景
 
@@ -22,7 +22,7 @@
 1. 新增播放看门狗：只在 `state === "playing"` 时每 500 毫秒检查一次媒体元素，`waiting` / `paused` / `error` 等状态不运行。
 2. 元素被暂停（`paused === true`）时按手动恢复的同一路径重启：`pause()` → `currentTime = 0` → `play()`；每次看门狗 tick 都可再试，同一段静音内不改变当前条目和循环计数。
 3. 连续约 8 秒既不能播放也没有播放头前进时，把状态改为 `paused` 并显示「播放被系统暂停，请点播放键继续。」，不再用播放中图标掩盖静音。用户点一次播放即可重建。
-4. 播放头在末尾（`ended` 标志为真，或 `currentTime` 到达 `duration` 且已暂停）但 `ended` 事件迟迟不到时，先等 1 秒；仍未触发就由看门狗补发一次「本遍结束」，按正常五段停顿进入下一轮。
+4. 播放头在末尾（`ended` 标志为真，或 `currentTime` 到达 `duration` 且已暂停）但 `ended` 事件迟迟不到时，先等 1 秒；仍未触发就由看门狗补发一次「本遍结束」，按正常跟读停顿（现为三段，见 [ADR 0065](0065-phraseweave-drop-shadowing-lead-in-and-tail.md)）进入下一轮。
 5. 元素没有暂停但播放头 2 秒没有前进时，同样视为媒体管线卡死并走重启路径。
 6. `play()` 的 promise 超过 2 秒没有 settle 时视为挂起，看门狗不再等待它，到下一个 tick 继续尝试恢复；恢复流程本身不 `await` `play()`，避免一个永不 settle 的 promise 让之后的恢复全部失效。
 7. 停顿阶段的倒计时改为按截止时间（`Date.now()` 与阶段 deadline 的差）计算，而不是每次 tick 固定减 100 毫秒；定时器被节流或挂起后恢复时，该阶段会立即结束并继续循环，而不是再等一个完整时长。

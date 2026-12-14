@@ -8,7 +8,7 @@ import { createShadowCue, CUE_MS } from "../lib/cue";
 export type PlaybackState = "idle" | "playing" | "waiting" | "paused" | "error";
 
 /** Sub-phase of the automatic gap between two reads. */
-export type GapPhase = "lead-in" | "cue-start" | "shadow" | "cue-end" | "tail";
+export type GapPhase = "cue-start" | "shadow" | "cue-end";
 
 export interface AudioLike extends EventTarget {
   src: string;
@@ -45,8 +45,6 @@ export interface UseAudioPlayerOptions {
 
 const FALLBACK_PAUSE_MS = 1_500;
 const SHADOW_EXTRA_MS = 2_000;
-const LEAD_IN_MS = 500;
-const TAIL_MS = 500;
 
 /** How often the playing state checks that the media element is really moving. */
 const WATCHDOG_INTERVAL_MS = 500;
@@ -427,28 +425,25 @@ export function useAudioPlayer(options: UseAudioPlayerOptions) {
     clearGap();
     state.value = "waiting";
     const shadowMs = nextGapMs();
-    // One cycle: 1s of quiet, "start" cue, shadowing timer, "end" cue,
-    // 1s of quiet, then the next read.
-    runPhase("lead-in", LEAD_IN_MS, () => {
-      playCue("start");
-      runPhase("cue-start", CUE_MS, () => {
-        runPhase("shadow", shadowMs, () => {
-          playCue("end");
-          runPhase("cue-end", CUE_MS, () => {
-            runPhase("tail", TAIL_MS, () => {
-              gapPhase.value = null;
-              gapRemainingMs.value = 0;
-              if (after === "repeat") {
-                void startPlayback();
-                return;
-              }
-              const list = items.value;
-              if (!list.length) return;
-              const nextIndex = (currentIndex.value + 1) % list.length;
-              if (options.onAutoAdvance?.(nextIndex) === true) return;
-              void goToIndex(nextIndex, true);
-            });
-          });
+    // One cycle: "start" cue, shadowing timer, "end" cue, then the next read.
+    // No lead-in or tail quiet: the cue sounds as soon as the read ends, and
+    // the next read starts when the end cue's tone has finished.
+    playCue("start");
+    runPhase("cue-start", CUE_MS, () => {
+      runPhase("shadow", shadowMs, () => {
+        playCue("end");
+        runPhase("cue-end", CUE_MS, () => {
+          gapPhase.value = null;
+          gapRemainingMs.value = 0;
+          if (after === "repeat") {
+            void startPlayback();
+            return;
+          }
+          const list = items.value;
+          if (!list.length) return;
+          const nextIndex = (currentIndex.value + 1) % list.length;
+          if (options.onAutoAdvance?.(nextIndex) === true) return;
+          void goToIndex(nextIndex, true);
         });
       });
     });
